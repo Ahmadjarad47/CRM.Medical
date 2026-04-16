@@ -529,6 +529,41 @@ namespace CRM.Medical.Infrastructure.Persistence.Migrations
                     b.ToTable("subscription_packages", (string)null);
                 });
 
+            modelBuilder.Entity("CRM.Medical.Domain.Entities.Template", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<JsonDocument>("Data")
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("templates", (string)null);
+                });
+
             modelBuilder.Entity("CRM.Medical.Domain.Entities.TestRequest", b =>
                 {
                     b.Property<int>("Id")
@@ -941,6 +976,17 @@ namespace CRM.Medical.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("CRM.Medical.Domain.Entities.Template", b =>
+                {
+                    b.HasOne("CRM.Medical.Domain.Entities.User", "User")
+                        .WithMany("Templates")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("CRM.Medical.Domain.Entities.TestRequest", b =>
                 {
                     b.HasOne("CRM.Medical.Domain.Entities.User", "CreatedByUser")
@@ -1062,6 +1108,8 @@ namespace CRM.Medical.Infrastructure.Persistence.Migrations
                     b.Navigation("MedicalTestsCreated");
 
                     b.Navigation("RefreshTokens");
+
+                    b.Navigation("Templates");
 
                     b.Navigation("TestRequestsCreated");
 
