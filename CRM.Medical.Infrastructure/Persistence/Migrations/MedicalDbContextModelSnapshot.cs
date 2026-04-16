@@ -548,18 +548,18 @@ namespace CRM.Medical.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("UserId")
+                    b.Property<string>("Role")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedAt");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("Role");
 
                     b.ToTable("templates", (string)null);
                 });
@@ -976,17 +976,6 @@ namespace CRM.Medical.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("CRM.Medical.Domain.Entities.Template", b =>
-                {
-                    b.HasOne("CRM.Medical.Domain.Entities.User", "User")
-                        .WithMany("Templates")
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("User");
-                });
-
             modelBuilder.Entity("CRM.Medical.Domain.Entities.TestRequest", b =>
                 {
                     b.HasOne("CRM.Medical.Domain.Entities.User", "CreatedByUser")
@@ -1108,8 +1097,6 @@ namespace CRM.Medical.Infrastructure.Persistence.Migrations
                     b.Navigation("MedicalTestsCreated");
 
                     b.Navigation("RefreshTokens");
-
-                    b.Navigation("Templates");
 
                     b.Navigation("TestRequestsCreated");
 
