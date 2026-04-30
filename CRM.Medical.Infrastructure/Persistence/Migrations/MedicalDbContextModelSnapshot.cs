@@ -241,6 +241,59 @@ namespace CRM.Medical.Infrastructure.Persistence.Migrations
                     b.ToTable("conversation_participants", (string)null);
                 });
 
+            modelBuilder.Entity("CRM.Medical.Domain.Entities.ExternalPatient", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("Age")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<string>("ExternalId")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Gender")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("LinkedDirectPatientId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<string>("PhoneNumber")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExternalId");
+
+                    b.HasIndex("LinkedDirectPatientId");
+
+                    b.ToTable("external_patients", (string)null);
+                });
+
             modelBuilder.Entity("CRM.Medical.Domain.Entities.MedicalTest", b =>
                 {
                     b.Property<int>("Id")
@@ -508,6 +561,32 @@ namespace CRM.Medical.Infrastructure.Persistence.Migrations
                     b.ToTable("refresh_tokens", (string)null);
                 });
 
+            modelBuilder.Entity("CRM.Medical.Domain.Entities.RolePermission", b =>
+                {
+                    b.Property<string>("RoleId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<Guid>("PermissionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("RoleId", "PermissionId");
+
+                    b.HasIndex("PermissionId");
+
+                    b.ToTable("role_permissions", (string)null);
+                });
+
             modelBuilder.Entity("CRM.Medical.Domain.Entities.SlideCard", b =>
                 {
                     b.Property<int>("Id")
@@ -699,6 +778,9 @@ namespace CRM.Medical.Infrastructure.Persistence.Migrations
                         .HasMaxLength(450)
                         .HasColumnType("character varying(450)");
 
+                    b.Property<int?>("ExternalPatientId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("LabClientId")
                         .HasMaxLength(450)
                         .HasColumnType("character varying(450)");
@@ -734,6 +816,8 @@ namespace CRM.Medical.Infrastructure.Persistence.Migrations
                     b.HasIndex("DirectPatientId");
 
                     b.HasIndex("DoctorId");
+
+                    b.HasIndex("ExternalPatientId");
 
                     b.HasIndex("LabClientId");
 
@@ -890,31 +974,6 @@ namespace CRM.Medical.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("UserNameIndex");
 
                     b.ToTable("users", (string)null);
-                });
-
-            modelBuilder.Entity("CRM.Medical.Domain.Entities.UserPermission", b =>
-                {
-                    b.Property<string>("UserId")
-                        .HasColumnType("text");
-
-                    b.Property<Guid>("PermissionId")
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("CreatedByUserId")
-                        .HasMaxLength(450)
-                        .HasColumnType("character varying(450)");
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.HasKey("UserId", "PermissionId");
-
-                    b.HasIndex("PermissionId");
-
-                    b.ToTable("user_permissions", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -1090,6 +1149,14 @@ namespace CRM.Medical.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("CRM.Medical.Domain.Entities.ExternalPatient", b =>
+                {
+                    b.HasOne("CRM.Medical.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("LinkedDirectPatientId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
             modelBuilder.Entity("CRM.Medical.Domain.Entities.Message", b =>
                 {
                     b.HasOne("CRM.Medical.Domain.Entities.Conversation", "Conversation")
@@ -1157,6 +1224,23 @@ namespace CRM.Medical.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("CRM.Medical.Domain.Entities.RolePermission", b =>
+                {
+                    b.HasOne("CRM.Medical.Domain.Entities.Permission", "Permission")
+                        .WithMany("RolePermissions")
+                        .HasForeignKey("PermissionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Permission");
+                });
+
             modelBuilder.Entity("CRM.Medical.Domain.Entities.TestRequest", b =>
                 {
                     b.HasOne("CRM.Medical.Domain.Entities.User", null)
@@ -1169,6 +1253,11 @@ namespace CRM.Medical.Infrastructure.Persistence.Migrations
                         .HasForeignKey("DoctorId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("CRM.Medical.Domain.Entities.ExternalPatient", "ExternalPatient")
+                        .WithMany("TestRequests")
+                        .HasForeignKey("ExternalPatientId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("CRM.Medical.Domain.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("LabClientId")
@@ -1179,6 +1268,8 @@ namespace CRM.Medical.Infrastructure.Persistence.Migrations
                         .HasForeignKey("MedicalTestId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("ExternalPatient");
 
                     b.Navigation("MedicalTest");
                 });
@@ -1202,25 +1293,6 @@ namespace CRM.Medical.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("CreatedBy");
-                });
-
-            modelBuilder.Entity("CRM.Medical.Domain.Entities.UserPermission", b =>
-                {
-                    b.HasOne("CRM.Medical.Domain.Entities.Permission", "Permission")
-                        .WithMany("UserPermissions")
-                        .HasForeignKey("PermissionId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("CRM.Medical.Domain.Entities.User", "User")
-                        .WithMany("UserPermissions")
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Permission");
-
-                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -1281,6 +1353,11 @@ namespace CRM.Medical.Infrastructure.Persistence.Migrations
                     b.Navigation("Participants");
                 });
 
+            modelBuilder.Entity("CRM.Medical.Domain.Entities.ExternalPatient", b =>
+                {
+                    b.Navigation("TestRequests");
+                });
+
             modelBuilder.Entity("CRM.Medical.Domain.Entities.MedicalTest", b =>
                 {
                     b.Navigation("TestRequests");
@@ -1297,7 +1374,7 @@ namespace CRM.Medical.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("CRM.Medical.Domain.Entities.Permission", b =>
                 {
-                    b.Navigation("UserPermissions");
+                    b.Navigation("RolePermissions");
                 });
 
             modelBuilder.Entity("CRM.Medical.Domain.Entities.TestRequest", b =>
@@ -1310,8 +1387,6 @@ namespace CRM.Medical.Infrastructure.Persistence.Migrations
                     b.Navigation("Complaints");
 
                     b.Navigation("RefreshTokens");
-
-                    b.Navigation("UserPermissions");
                 });
 #pragma warning restore 612, 618
         }
