@@ -316,6 +316,142 @@ namespace CRM.Medical.Infrastructure.Migrations
                     b.ToTable("ads", (string)null);
                 });
 
+            modelBuilder.Entity("CRM.Medical.Domain.Entities.Appointment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<DateTime>("EndTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("MedicalTestCompletionStatus")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<double?>("PatientLatitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("PatientLocationType")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasDefaultValue("ComeToUs");
+
+                    b.Property<double?>("PatientLongitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("ProviderUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<DateTime>("StartTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int>("TestRequestId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProviderUserId");
+
+                    b.HasIndex("StartTime");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("TestRequestId");
+
+                    b.HasIndex("ProviderUserId", "StartTime", "EndTime");
+
+                    b.ToTable("appointments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Appointment_PatientLatitudeRange", "\"PatientLatitude\" IS NULL OR (\"PatientLatitude\" >= -90 AND \"PatientLatitude\" <= 90)");
+
+                            t.HasCheckConstraint("CK_Appointment_PatientLongitudeRange", "\"PatientLongitude\" IS NULL OR (\"PatientLongitude\" >= -180 AND \"PatientLongitude\" <= 180)");
+
+                            t.HasCheckConstraint("CK_Appointment_TimeRange", "\"StartTime\" < \"EndTime\"");
+                        });
+                });
+
+            modelBuilder.Entity("CRM.Medical.Domain.Entities.Availability", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<int>("DayOfWeek")
+                        .HasColumnType("integer");
+
+                    b.Property<TimeSpan>("EndTime")
+                        .HasColumnType("interval");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<int>("SlotDuration")
+                        .HasColumnType("integer");
+
+                    b.Property<TimeSpan>("StartTime")
+                        .HasColumnType("interval");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("UserId", "DayOfWeek", "IsActive");
+
+                    b.ToTable("availabilities", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Availability_DayOfWeek", "\"DayOfWeek\" >= 0 AND \"DayOfWeek\" <= 6");
+
+                            t.HasCheckConstraint("CK_Availability_SlotDuration", "\"SlotDuration\" > 0");
+
+                            t.HasCheckConstraint("CK_Availability_TimeRange", "\"StartTime\" < \"EndTime\"");
+                        });
+                });
+
             modelBuilder.Entity("CRM.Medical.Domain.Entities.Banner", b =>
                 {
                     b.Property<int>("Id")
@@ -2605,6 +2741,30 @@ namespace CRM.Medical.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("LabClient");
+                });
+
+            modelBuilder.Entity("CRM.Medical.Domain.Entities.Appointment", b =>
+                {
+                    b.HasOne("CRM.Medical.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("ProviderUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CRM.Medical.Domain.Entities.TestRequest", null)
+                        .WithMany()
+                        .HasForeignKey("TestRequestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CRM.Medical.Domain.Entities.Availability", b =>
+                {
+                    b.HasOne("CRM.Medical.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("CRM.Medical.Domain.Entities.Complaint", b =>
