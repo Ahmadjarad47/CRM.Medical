@@ -382,7 +382,7 @@ namespace CRM.Medical.Infrastructure.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
-                    b.Property<int>("TestRequestId")
+                    b.Property<int?>("TestRequestId")
                         .HasColumnType("integer");
 
                     b.Property<DateTime?>("UpdatedAt")
@@ -2825,8 +2825,7 @@ namespace CRM.Medical.Infrastructure.Migrations
                     b.HasOne("CRM.Medical.Domain.Entities.TestRequest", null)
                         .WithMany()
                         .HasForeignKey("TestRequestId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("CRM.Medical.Domain.Entities.Availability", b =>
