@@ -324,6 +324,9 @@ namespace CRM.Medical.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("AvailabilityId")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -375,6 +378,8 @@ namespace CRM.Medical.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AvailabilityId");
 
                     b.HasIndex("ProviderUserId");
 
@@ -2745,6 +2750,11 @@ namespace CRM.Medical.Infrastructure.Migrations
 
             modelBuilder.Entity("CRM.Medical.Domain.Entities.Appointment", b =>
                 {
+                    b.HasOne("CRM.Medical.Domain.Entities.Availability", null)
+                        .WithMany()
+                        .HasForeignKey("AvailabilityId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("CRM.Medical.Domain.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("ProviderUserId")
