@@ -624,6 +624,55 @@ namespace CRM.Medical.Infrastructure.Migrations
                     b.ToTable("block_localizations", (string)null);
                 });
 
+            modelBuilder.Entity("CRM.Medical.Domain.Entities.CategoryMedical", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("NameAr")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("NameEn")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DisplayOrder");
+
+                    b.HasIndex("IsActive");
+
+                    b.ToTable("category_medical", (string)null);
+                });
+
             modelBuilder.Entity("CRM.Medical.Domain.Entities.Complaint", b =>
                 {
                     b.Property<int>("Id")
@@ -996,10 +1045,8 @@ namespace CRM.Medical.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("Category")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
+                    b.Property<int>("CategoryMedicalId")
+                        .HasColumnType("integer");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -1031,13 +1078,15 @@ namespace CRM.Medical.Infrastructure.Migrations
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)");
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CategoryMedicalId");
 
                     b.HasIndex("Status");
 
@@ -3230,6 +3279,17 @@ namespace CRM.Medical.Infrastructure.Migrations
                     b.Navigation("Patient");
                 });
 
+            modelBuilder.Entity("CRM.Medical.Domain.Entities.MedicalTest", b =>
+                {
+                    b.HasOne("CRM.Medical.Domain.Entities.CategoryMedical", "CategoryMedical")
+                        .WithMany("MedicalTests")
+                        .HasForeignKey("CategoryMedicalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CategoryMedical");
+                });
+
             modelBuilder.Entity("CRM.Medical.Domain.Entities.Message", b =>
                 {
                     b.HasOne("CRM.Medical.Domain.Entities.Conversation", "Conversation")
@@ -3589,6 +3649,11 @@ namespace CRM.Medical.Infrastructure.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("CRM.Medical.Domain.Entities.CategoryMedical", b =>
+                {
+                    b.Navigation("MedicalTests");
                 });
 
             modelBuilder.Entity("CRM.Medical.Domain.Entities.ContentBlock", b =>
