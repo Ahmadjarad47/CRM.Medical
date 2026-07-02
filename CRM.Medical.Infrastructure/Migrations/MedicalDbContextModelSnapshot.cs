@@ -357,6 +357,10 @@ namespace CRM.Medical.Infrastructure.Migrations
                     b.Property<DateTime>("EndTime")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Gender")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<string>("MedicalTestCompletionStatus")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
@@ -377,6 +381,10 @@ namespace CRM.Medical.Infrastructure.Migrations
 
                     b.Property<double?>("PatientLongitude")
                         .HasColumnType("double precision");
+
+                    b.Property<string>("PatientPosition")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
 
                     b.Property<string>("ProviderUserId")
                         .IsRequired()
