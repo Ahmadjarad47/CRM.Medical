@@ -340,6 +340,10 @@ namespace CRM.Medical.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("AttachmentUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
                     b.Property<int?>("AvailabilityId")
                         .HasColumnType("integer");
 
@@ -1290,8 +1294,10 @@ namespace CRM.Medical.Infrastructure.Migrations
 
                     b.Property<string>("VisibleToRoles")
                         .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("jsonb")
-                        .HasColumnName("visible_to_roles");
+                        .HasColumnName("visible_to_roles")
+                        .HasDefaultValueSql("'[]'::jsonb");
 
                     b.HasKey("Id");
 
