@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
 using CRM.Medical.Application.Common.Caching;
 using Microsoft.Extensions.Caching.Distributed;
@@ -10,6 +11,8 @@ public sealed class RedisCacheService(
     ILogger<RedisCacheService> logger)
     : ICacheService
 {
+    private readonly ConcurrentDictionary<string, byte> keys = new(StringComparer.Ordinal);
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -43,6 +46,7 @@ public sealed class RedisCacheService(
                 AbsoluteExpirationRelativeToNow = expiration ?? TimeSpan.FromMinutes(10)
             };
             await cache.SetAsync(key, bytes, entryOptions, ct);
+            keys.TryAdd(key, 0);
         }
         catch (Exception ex)
         {
@@ -55,6 +59,7 @@ public sealed class RedisCacheService(
         try
         {
             await cache.RemoveAsync(key, ct);
+            keys.TryRemove(key, out _);
         }
         catch (Exception ex)
         {
@@ -65,6 +70,22 @@ public sealed class RedisCacheService(
     public async Task RemoveManyAsync(IEnumerable<string> keys, CancellationToken ct = default)
     {
         foreach (var key in keys)
+            await RemoveAsync(key, ct);
+    }
+
+    public async Task RemoveByPrefixAsync(string prefix, CancellationToken ct = default)
+    {
+        var matches = keys.Keys
+            .Where(key => key.StartsWith(prefix, StringComparison.Ordinal))
+            .ToArray();
+
+        foreach (var key in matches)
+            await RemoveAsync(key, ct);
+    }
+
+    public async Task ClearAsync(CancellationToken ct = default)
+    {
+        foreach (var key in keys.Keys.ToArray())
             await RemoveAsync(key, ct);
     }
 }
