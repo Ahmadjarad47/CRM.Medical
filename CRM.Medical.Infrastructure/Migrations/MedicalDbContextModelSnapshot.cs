@@ -18,7 +18,7 @@ namespace CRM.Medical.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.5")
+                .HasAnnotation("ProductVersion", "10.0.9")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -340,6 +340,9 @@ namespace CRM.Medical.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("Age")
+                        .HasColumnType("integer");
+
                     b.Property<string>("AttachmentUrl")
                         .HasMaxLength(2048)
                         .HasColumnType("character varying(2048)");
@@ -381,10 +384,6 @@ namespace CRM.Medical.Infrastructure.Migrations
 
                     b.Property<double?>("PatientLongitude")
                         .HasColumnType("double precision");
-
-                    b.Property<string>("PatientPosition")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
 
                     b.Property<string>("ProviderUserId")
                         .IsRequired()
@@ -662,6 +661,10 @@ namespace CRM.Medical.Infrastructure.Migrations
 
                     b.Property<int>("DisplayOrder")
                         .HasColumnType("integer");
+
+                    b.Property<string>("ImageUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
 
                     b.Property<bool>("IsActive")
                         .ValueGeneratedOnAdd()
