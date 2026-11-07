@@ -311,6 +311,15 @@ public sealed class StoreServices(MedicalDbContext db, IDateTimeProvider clock, 
             });
         }
 
+        order.PaymentTransactions.Add(new PaymentTransaction
+        {
+            PaymentMethod = paymentMethod,
+            Status = PaymentStatus.Pending,
+            Amount = order.Total,
+            Provider = paymentMethod == PaymentMethod.Online ? "ExternalGateway" : "CashOnDelivery",
+            CreatedOnUtc = clock.UtcNow
+        });
+
         db.StoreOrders.Add(order);
         db.CartItems.RemoveRange(cart.Items);
         cart.CouponId = null;

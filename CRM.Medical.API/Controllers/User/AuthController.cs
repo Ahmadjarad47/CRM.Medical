@@ -44,7 +44,11 @@ public sealed class AuthController(ISender mediator) : UserBaseController
                 request.FullName,
                 request.City,
                 request.PhoneNumber,
-                request.Role),
+                request.Role,
+                request.Age,
+                request.Gender,
+                request.Specialization,
+                request.LabName),
             ct);
         return StatusCode(StatusCodes.Status201Created, result);
     }

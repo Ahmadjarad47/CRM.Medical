@@ -1,3 +1,4 @@
+using System.Text.Json;
 using CRM.Medical.Application.Common.Time;
 using CRM.Medical.Application.Exceptions;
 using CRM.Medical.Application.Features.Users.Constants;
@@ -28,6 +29,7 @@ public sealed class RegisterCommandHandler(
             FullName = request.FullName,
             City = request.City,
             PhoneNumber = request.PhoneNumber,
+            ProfileMetadata = BuildProfileMetadata(request),
             IsActive = true,
             EmailConfirmed = false, // requires email verification
             CreatedAt = dateTimeProvider.UtcNow
@@ -45,5 +47,17 @@ public sealed class RegisterCommandHandler(
 
         return new RegisterResponse(
             "Registration successful. Please check your email to verify your account.");
+    }
+
+    private static JsonDocument? BuildProfileMetadata(RegisterCommand request)
+    {
+        object? profile = request.Role.ToLowerInvariant() switch
+        {
+            "patient" => new { patient = new { age = request.Age, gender = request.Gender } },
+            "doctor" => new { doctor = new { specialization = request.Specialization } },
+            "labpartner" => new { labPartner = new { labName = request.LabName } },
+            _ => null
+        };
+        return profile is null ? null : JsonDocument.Parse(JsonSerializer.Serialize(profile));
     }
 }

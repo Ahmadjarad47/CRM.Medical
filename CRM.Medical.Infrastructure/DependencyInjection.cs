@@ -129,6 +129,7 @@ public static class DependencyInjection
         services.AddScoped<IContractServiceRequestService>(sp => sp.GetRequiredService<ServiceRequestServices>());
         services.AddScoped<INotificationService, NotificationService>();
         services.AddSingleton<IFirebasePushSender, FirebasePushSender>();
+        services.AddHostedService<SubscriptionReminderHostedService>();
 
         services.AddScoped<IChatPersistence, ChatPersistence>();
         services.AddScoped<IChatAuthorizationService, ChatAuthorizationService>();

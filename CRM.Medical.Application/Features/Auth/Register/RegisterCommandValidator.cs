@@ -47,5 +47,21 @@ public sealed class RegisterCommandValidator : AbstractValidator<RegisterCommand
             .WithMessage(
                 $"Role must be one of: {string.Join(", ", SelfRegistrableRoles)}. " +
                 $"'{UserRoles.Admin}' can only be assigned by an administrator.");
+
+        RuleFor(x => x.Age)
+            .NotNull().InclusiveBetween(0, 130)
+            .When(x => string.Equals(x.Role, UserRoles.Patient, StringComparison.OrdinalIgnoreCase));
+
+        RuleFor(x => x.Gender)
+            .NotEmpty().Must(x => x is not null && (x.Equals("male", StringComparison.OrdinalIgnoreCase) || x.Equals("female", StringComparison.OrdinalIgnoreCase)))
+            .When(x => string.Equals(x.Role, UserRoles.Patient, StringComparison.OrdinalIgnoreCase));
+
+        RuleFor(x => x.Specialization)
+            .NotEmpty().MaximumLength(200)
+            .When(x => string.Equals(x.Role, UserRoles.Doctor, StringComparison.OrdinalIgnoreCase));
+
+        RuleFor(x => x.LabName)
+            .NotEmpty().MaximumLength(300)
+            .When(x => string.Equals(x.Role, UserRoles.LabPartner, StringComparison.OrdinalIgnoreCase));
     }
 }

@@ -86,6 +86,12 @@ public sealed class MedicalDbContext(
     public DbSet<LabAccountPayment> LabAccountPayments => Set<LabAccountPayment>();
     public DbSet<LabAccountStatementFile> LabAccountStatementFiles => Set<LabAccountStatementFile>();
     public DbSet<InsuranceApprovalRequest> InsuranceApprovalRequests => Set<InsuranceApprovalRequest>();
+    public DbSet<SpecialAccountTransaction> SpecialAccountTransactions => Set<SpecialAccountTransaction>();
+    public DbSet<SpecialAccountTask> SpecialAccountTasks => Set<SpecialAccountTask>();
+    public DbSet<UserAddress> UserAddresses => Set<UserAddress>();
+    public DbSet<UserSubscription> UserSubscriptions => Set<UserSubscription>();
+    public DbSet<ContactSetting> ContactSettings => Set<ContactSetting>();
+    public DbSet<ContactMessage> ContactMessages => Set<ContactMessage>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

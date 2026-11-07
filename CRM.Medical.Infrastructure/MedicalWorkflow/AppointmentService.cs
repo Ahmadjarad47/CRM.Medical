@@ -50,7 +50,9 @@ public sealed class AppointmentService(
         }
         else
         {
-            query = query.Where(x => x.ProviderUserId == actorId);
+            query = currentUser.IsInRole(UserRoles.Patient)
+                ? query.Where(x => x.CreatedByUserId == actorId)
+                : query.Where(x => x.ProviderUserId == actorId);
             if (!string.IsNullOrWhiteSpace(userId) &&
                 !string.Equals(userId.Trim(), actorId, StringComparison.Ordinal))
                 throw new ApplicationForbiddenException("You can only list your own appointments.");
@@ -85,7 +87,7 @@ public sealed class AppointmentService(
             .FirstOrDefaultAsync(x => x.Id == id, cancellationToken)
             ?? throw new ApplicationNotFoundException($"Appointment '{id}' was not found.");
 
-        EnsureCanAccessAppointment(entity.ProviderUserId);
+        EnsureCanAccessAppointment(entity);
         return Map(entity);
     }
 
@@ -175,7 +177,7 @@ public sealed class AppointmentService(
             .FirstOrDefaultAsync(x => x.Id == id, cancellationToken)
             ?? throw new ApplicationNotFoundException($"Appointment '{id}' was not found.");
 
-        EnsureCanAccessAppointment(entity.ProviderUserId);
+        EnsureCanAccessAppointment(entity);
 
         if (string.Equals(entity.Status, AppointmentStatuses.Cancelled, StringComparison.Ordinal))
             throw new ApplicationBadRequestException("Cancelled appointments cannot be updated.");
@@ -225,7 +227,7 @@ public sealed class AppointmentService(
             .FirstOrDefaultAsync(x => x.Id == id, cancellationToken)
             ?? throw new ApplicationNotFoundException($"Appointment '{id}' was not found.");
 
-        EnsureCanAccessAppointment(entity.ProviderUserId);
+        EnsureCanAccessAppointment(entity);
 
         if (string.Equals(entity.Status, AppointmentStatuses.Cancelled, StringComparison.Ordinal))
             return;
@@ -256,7 +258,7 @@ public sealed class AppointmentService(
         var windows = await db.Availabilities
             .AsNoTracking()
             .Where(x =>
-               
+                (currentUser.IsInRole(UserRoles.Patient) || x.UserId == providerUserId) &&
                 x.DayOfWeek == dayOfWeek &&
                 x.IsActive)
             .OrderBy(x => x.StartTime)
@@ -265,7 +267,7 @@ public sealed class AppointmentService(
         var appointments = await db.Appointments
             .AsNoTracking()
             .Where(x =>
-              
+                (currentUser.IsInRole(UserRoles.Patient) || x.ProviderUserId == providerUserId) &&
                 x.Status != AppointmentStatuses.Cancelled &&
                 x.StartTime < dayEnd &&
                 x.EndTime > dayStart)
@@ -471,10 +473,12 @@ public sealed class AppointmentService(
         return providerUserId;
     }
 
-    private void EnsureCanAccessAppointment(string providerUserId)
+    private void EnsureCanAccessAppointment(Appointment appointment)
     {
         var actorId = currentUser.GetRequiredUserId();
-        if (!IsAdmin() && !string.Equals(providerUserId, actorId, StringComparison.Ordinal))
+        if (!IsAdmin() &&
+            !string.Equals(appointment.ProviderUserId, actorId, StringComparison.Ordinal) &&
+            !string.Equals(appointment.CreatedByUserId, actorId, StringComparison.Ordinal))
             throw new ApplicationForbiddenException("You cannot access this appointment.");
     }
 

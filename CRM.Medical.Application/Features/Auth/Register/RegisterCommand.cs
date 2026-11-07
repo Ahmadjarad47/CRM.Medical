@@ -8,4 +8,8 @@ public sealed record RegisterCommand(
     string FullName,
     string? City,
     string? PhoneNumber,
-    string Role) : IRequest<RegisterResponse>;
+    string Role,
+    int? Age,
+    string? Gender,
+    string? Specialization,
+    string? LabName) : IRequest<RegisterResponse>;

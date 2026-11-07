@@ -6,4 +6,8 @@ public sealed record RegisterRequest(
     string FullName,
     string? City,
     string? PhoneNumber,
-    string Role);
+    string Role,
+    int? Age = null,
+    string? Gender = null,
+    string? Specialization = null,
+    string? LabName = null);
