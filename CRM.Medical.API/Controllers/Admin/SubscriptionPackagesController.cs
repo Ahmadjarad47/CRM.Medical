@@ -41,6 +41,9 @@ public sealed class SubscriptionPackagesController(ISender mediator) : AdminBase
                 request.ValidityDays,
                 request.IncludedTests,
                 request.TargetAudience,
+                request.ImageUrl,
+                request.BackgroundColor,
+                request.TextColor,
                 request.IsActive),
             ct);
         return CreatedAtAction(nameof(GetById), new { id = dto.Id }, dto);
@@ -57,6 +60,9 @@ public sealed class SubscriptionPackagesController(ISender mediator) : AdminBase
                 request.ValidityDays,
                 request.IncludedTests,
                 request.TargetAudience,
+                request.ImageUrl,
+                request.BackgroundColor,
+                request.TextColor,
                 request.IsActive),
             ct));
 

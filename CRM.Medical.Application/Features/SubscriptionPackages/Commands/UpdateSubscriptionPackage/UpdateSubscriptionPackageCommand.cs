@@ -12,4 +12,7 @@ public sealed record UpdateSubscriptionPackageCommand(
     int ValidityDays,
     JsonElement? IncludedTests,
     SubscriptionPackageTargetAudience TargetAudience,
+    string? ImageUrl,
+    string? BackgroundColor,
+    string? TextColor,
     bool IsActive) : IRequest<SubscriptionPackageDto>;

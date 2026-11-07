@@ -19,6 +19,7 @@ internal sealed class SubscriptionReminderHostedService(
             {
                 await SendSubscriptionRemindersAsync(stoppingToken);
                 await SendSpecialTaskRemindersAsync(stoppingToken);
+                await SendOfferRemindersAsync(stoppingToken);
             }
             catch (Exception ex) { logger.LogError(ex, "Subscription reminder scan failed."); }
             await Task.Delay(TimeSpan.FromHours(1), stoppingToken);
@@ -72,5 +73,45 @@ internal sealed class SubscriptionReminderHostedService(
             row.ReminderSent = true;
         }
         if (rows.Count > 0) await db.SaveChangesAsync(ct);
+    }
+
+    private async Task SendOfferRemindersAsync(CancellationToken ct)
+    {
+        using var scope = scopeFactory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<MedicalDbContext>();
+        var notifications = scope.ServiceProvider.GetRequiredService<INotificationService>();
+        var now = DateTime.UtcNow;
+        var until = now.AddDays(3);
+        var offers = await db.SlideCards
+            .Where(x => x.IsActive && x.ReminderSentAt == null && x.ExpiryDate >= now && x.ExpiryDate <= until)
+            .ToListAsync(ct);
+        if (offers.Count == 0) return;
+
+        var patientIds = await (
+            from userRole in db.UserRoles
+            join role in db.Roles on userRole.RoleId equals role.Id
+            where role.Name == "Patient"
+            select userRole.UserId)
+            .Distinct()
+            .ToListAsync(ct);
+
+        foreach (var offer in offers)
+        {
+            if (patientIds.Count > 0)
+            {
+                await notifications.SendToUsersAsync(
+                    patientIds,
+                    "عرض ينتهي قريباً",
+                    $"عرض {offer.Title} ينتهي بتاريخ {offer.ExpiryDate:yyyy-MM-dd}.",
+                    new Dictionary<string, string>
+                    {
+                        ["url"] = string.IsNullOrWhiteSpace(offer.DetailPageLink) ? "/offers" : offer.DetailPageLink,
+                        ["offerId"] = offer.Id.ToString()
+                    },
+                    ct);
+            }
+            offer.ReminderSentAt = now;
+        }
+        await db.SaveChangesAsync(ct);
     }
 }

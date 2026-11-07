@@ -86,6 +86,7 @@ public sealed class MedicalDbContext(
     public DbSet<LabAccountPayment> LabAccountPayments => Set<LabAccountPayment>();
     public DbSet<LabAccountStatementFile> LabAccountStatementFiles => Set<LabAccountStatementFile>();
     public DbSet<InsuranceApprovalRequest> InsuranceApprovalRequests => Set<InsuranceApprovalRequest>();
+    public DbSet<InsuranceCompany> InsuranceCompanies => Set<InsuranceCompany>();
     public DbSet<SpecialAccountTransaction> SpecialAccountTransactions => Set<SpecialAccountTransaction>();
     public DbSet<SpecialAccountTask> SpecialAccountTasks => Set<SpecialAccountTask>();
     public DbSet<UserAddress> UserAddresses => Set<UserAddress>();

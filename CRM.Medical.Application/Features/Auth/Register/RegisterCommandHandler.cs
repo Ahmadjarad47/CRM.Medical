@@ -1,4 +1,5 @@
 using System.Text.Json;
+using CRM.Medical.Application.Auth;
 using CRM.Medical.Application.Common.Time;
 using CRM.Medical.Application.Exceptions;
 using CRM.Medical.Application.Features.Users.Constants;
@@ -12,11 +13,14 @@ namespace CRM.Medical.Application.Features.Auth.Register;
 public sealed class RegisterCommandHandler(
     UserManager<User> userManager,
     IDateTimeProvider dateTimeProvider,
-    IEmailVerificationSender emailSender)
+    IEmailVerificationSender emailSender,
+    IPhoneOtpService phoneOtpService)
     : IRequestHandler<RegisterCommand, RegisterResponse>
 {
     public async Task<RegisterResponse> Handle(RegisterCommand request, CancellationToken cancellationToken)
     {
+        await phoneOtpService.EnsureVerifiedAsync(request.PhoneNumber, request.PhoneVerificationToken, cancellationToken);
+
         var existing = await userManager.FindByEmailAsync(request.Email);
         if (existing is not null)
             throw new ApplicationConflictException(

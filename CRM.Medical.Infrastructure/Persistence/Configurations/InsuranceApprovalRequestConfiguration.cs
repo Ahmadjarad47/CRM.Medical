@@ -31,7 +31,13 @@ public sealed class InsuranceApprovalRequestConfiguration : IEntityTypeConfigura
             .HasForeignKey(e => e.PatientId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        builder.HasOne(e => e.InsuranceCompany)
+            .WithMany()
+            .HasForeignKey(e => e.InsuranceCompanyId)
+            .OnDelete(DeleteBehavior.SetNull);
+
         builder.HasIndex(e => e.PatientId);
+        builder.HasIndex(e => e.InsuranceCompanyId);
         builder.HasIndex(e => e.Status);
         builder.HasIndex(e => e.InsuranceNumber);
         builder.HasIndex(e => e.CreatedAt);

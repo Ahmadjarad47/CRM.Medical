@@ -18,5 +18,7 @@ public sealed class SlideCard : BaseEntity
 
     public int DisplayOrder { get; set; }
     public bool IsActive { get; set; }
+
+    public DateTime? ReminderSentAt { get; set; }
 }
 

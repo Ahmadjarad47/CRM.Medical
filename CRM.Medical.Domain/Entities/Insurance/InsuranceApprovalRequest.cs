@@ -10,6 +10,10 @@ public sealed class InsuranceApprovalRequest : BaseEntity
 
     public User Patient { get; set; } = null!;
 
+    public int? InsuranceCompanyId { get; set; }
+
+    public InsuranceCompany? InsuranceCompany { get; set; }
+
     public string InsuredName { get; set; } = string.Empty;
 
     public string InsuranceNumber { get; set; } = string.Empty;

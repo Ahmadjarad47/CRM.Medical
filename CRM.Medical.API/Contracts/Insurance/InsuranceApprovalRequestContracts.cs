@@ -6,6 +6,8 @@ namespace CRM.Medical.API.Contracts.Insurance;
 
 public sealed class CreateInsuranceApprovalRequest
 {
+    public int? InsuranceCompanyId { get; set; }
+
     [Required(ErrorMessage = "Insured name is required.")]
     public string InsuredName { get; set; } = string.Empty;
 

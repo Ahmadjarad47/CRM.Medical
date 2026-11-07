@@ -12,4 +12,5 @@ public sealed record RegisterCommand(
     int? Age,
     string? Gender,
     string? Specialization,
-    string? LabName) : IRequest<RegisterResponse>;
+    string? LabName,
+    string? PhoneVerificationToken) : IRequest<RegisterResponse>;

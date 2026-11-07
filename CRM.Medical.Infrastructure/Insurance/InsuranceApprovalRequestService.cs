@@ -27,6 +27,7 @@ public sealed class InsuranceApprovalRequestService(
 
     public async Task<InsuranceApprovalSubmissionResponseDto> SubmitAsync(
         string patientId,
+        int? insuranceCompanyId,
         string insuredName,
         string insuranceNumber,
         string mobileNumber,
@@ -35,6 +36,11 @@ public sealed class InsuranceApprovalRequestService(
         CancellationToken cancellationToken)
     {
         await EnsureUserExistsAsync(patientId, cancellationToken);
+
+        if (insuranceCompanyId.HasValue && !await db.InsuranceCompanies.AnyAsync(
+                x => x.Id == insuranceCompanyId.Value && x.IsActive,
+                cancellationToken))
+            throw new ApplicationBadRequestException("The selected insurance company is not available.");
 
         if (insuranceCardImage is null)
             throw new ApplicationBadRequestException("Insurance card image is required.");
@@ -47,6 +53,7 @@ public sealed class InsuranceApprovalRequestService(
         db.InsuranceApprovalRequests.Add(new InsuranceApprovalRequest
         {
             PatientId = patientId,
+            InsuranceCompanyId = insuranceCompanyId,
             InsuredName = Required(insuredName, "Insured name"),
             InsuranceNumber = Required(insuranceNumber, "Insurance number"),
             MobileNumber = Required(mobileNumber, "Mobile number"),
@@ -70,6 +77,7 @@ public sealed class InsuranceApprovalRequestService(
         var query = db.InsuranceApprovalRequests
             .AsNoTracking()
             .Include(r => r.Patient)
+            .Include(r => r.InsuranceCompany)
             .Where(r => r.PatientId == patientId);
 
         return await PageAsync(query, page, pageSize, MapSummary, cancellationToken);
@@ -83,6 +91,7 @@ public sealed class InsuranceApprovalRequestService(
         var entity = await db.InsuranceApprovalRequests
             .AsNoTracking()
             .Include(r => r.Patient)
+            .Include(r => r.InsuranceCompany)
             .FirstOrDefaultAsync(r => r.Id == id && r.PatientId == patientId, cancellationToken)
             ?? throw new ApplicationNotFoundException($"Insurance approval request '{id}' was not found.");
 
@@ -99,6 +108,7 @@ public sealed class InsuranceApprovalRequestService(
         var query = db.InsuranceApprovalRequests
             .AsNoTracking()
             .Include(r => r.Patient)
+            .Include(r => r.InsuranceCompany)
             .AsQueryable();
 
         query = await accessPolicyEvaluator.ApplyAsync(query, "insurance_approval_requests", "read", cancellationToken);
@@ -125,6 +135,7 @@ public sealed class InsuranceApprovalRequestService(
         var query = db.InsuranceApprovalRequests
             .AsNoTracking()
             .Include(r => r.Patient)
+            .Include(r => r.InsuranceCompany)
             .AsQueryable();
 
         query = await accessPolicyEvaluator.ApplyAsync(query, "insurance_approval_requests", "read", cancellationToken);
@@ -253,6 +264,8 @@ public sealed class InsuranceApprovalRequestService(
             request.Id,
             request.PatientId,
             request.Patient.FullName,
+            request.InsuranceCompanyId,
+            request.InsuranceCompany?.Name,
             request.InsuredName,
             request.InsuranceNumber,
             request.MobileNumber,
@@ -267,6 +280,8 @@ public sealed class InsuranceApprovalRequestService(
             request.Id,
             request.PatientId,
             request.Patient.FullName,
+            request.InsuranceCompanyId,
+            request.InsuranceCompany?.Name,
             request.InsuredName,
             request.InsuranceNumber,
             request.MobileNumber,

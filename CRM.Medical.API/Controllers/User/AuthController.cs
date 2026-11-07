@@ -48,10 +48,32 @@ public sealed class AuthController(ISender mediator) : UserBaseController
                 request.Age,
                 request.Gender,
                 request.Specialization,
-                request.LabName),
+                request.LabName,
+                request.PhoneVerificationToken),
             ct);
         return StatusCode(StatusCodes.Status201Created, result);
     }
+
+    [HttpGet("phone-otp/config")]
+    public IActionResult PhoneOtpConfig([FromServices] IPhoneOtpService otp) =>
+        Ok(new { enabled = otp.IsEnabled, required = otp.IsRequired });
+
+    [HttpPost("phone-otp/request")]
+    public async Task<IActionResult> RequestPhoneOtp(
+        [FromBody] PhoneOtpRequest request,
+        [FromServices] IPhoneOtpService otp,
+        CancellationToken ct)
+    {
+        await otp.RequestAsync(request.PhoneNumber, ct);
+        return NoContent();
+    }
+
+    [HttpPost("phone-otp/verify")]
+    public async Task<IActionResult> VerifyPhoneOtp(
+        [FromBody] PhoneOtpVerifyRequest request,
+        [FromServices] IPhoneOtpService otp,
+        CancellationToken ct) =>
+        Ok(new { verificationToken = await otp.VerifyAsync(request.PhoneNumber, request.Code, ct) });
 
     [HttpPost("verify-email")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -98,3 +120,6 @@ public sealed class AuthController(ISender mediator) : UserBaseController
         return NoContent();
     }
 }
+
+public sealed record PhoneOtpRequest(string PhoneNumber);
+public sealed record PhoneOtpVerifyRequest(string PhoneNumber, string Code);

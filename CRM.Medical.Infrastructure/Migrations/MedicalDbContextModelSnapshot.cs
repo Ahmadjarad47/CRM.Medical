@@ -1095,6 +1095,9 @@ namespace CRM.Medical.Infrastructure.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<int?>("InsuranceCompanyId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("InsuranceNumber")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -1145,6 +1148,8 @@ namespace CRM.Medical.Infrastructure.Migrations
 
                     b.HasIndex("CreatedAt");
 
+                    b.HasIndex("InsuranceCompanyId");
+
                     b.HasIndex("InsuranceNumber");
 
                     b.HasIndex("PatientId");
@@ -1152,6 +1157,44 @@ namespace CRM.Medical.Infrastructure.Migrations
                     b.HasIndex("Status");
 
                     b.ToTable("insurance_approval_requests", (string)null);
+                });
+
+            modelBuilder.Entity("CRM.Medical.Domain.Entities.Insurance.InsuranceCompany", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsActive");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("insurance_companies", (string)null);
                 });
 
             modelBuilder.Entity("CRM.Medical.Domain.Entities.MedicalTest", b =>
@@ -1947,6 +1990,9 @@ namespace CRM.Medical.Infrastructure.Migrations
                     b.Property<decimal>("Price")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTime?>("ReminderSentAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -2776,12 +2822,20 @@ namespace CRM.Medical.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("BackgroundColor")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("CreatedByUserId")
                         .HasMaxLength(450)
                         .HasColumnType("character varying(450)");
+
+                    b.Property<string>("ImageUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
 
                     b.Property<JsonDocument>("IncludedTests")
                         .HasColumnType("jsonb");
@@ -2802,6 +2856,10 @@ namespace CRM.Medical.Infrastructure.Migrations
 
                     b.Property<string>("TargetAudience")
                         .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("TextColor")
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
@@ -3612,11 +3670,18 @@ namespace CRM.Medical.Infrastructure.Migrations
 
             modelBuilder.Entity("CRM.Medical.Domain.Entities.Insurance.InsuranceApprovalRequest", b =>
                 {
+                    b.HasOne("CRM.Medical.Domain.Entities.Insurance.InsuranceCompany", "InsuranceCompany")
+                        .WithMany()
+                        .HasForeignKey("InsuranceCompanyId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("CRM.Medical.Domain.Entities.User", "Patient")
                         .WithMany()
                         .HasForeignKey("PatientId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("InsuranceCompany");
 
                     b.Navigation("Patient");
                 });

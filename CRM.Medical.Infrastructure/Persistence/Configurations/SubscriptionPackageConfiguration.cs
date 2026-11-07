@@ -33,6 +33,10 @@ public sealed class SubscriptionPackageConfiguration : IEntityTypeConfiguration<
             .HasConversion<string>()
             .HasMaxLength(32);
 
+        builder.Property(p => p.ImageUrl).HasMaxLength(2048);
+        builder.Property(p => p.BackgroundColor).HasMaxLength(32);
+        builder.Property(p => p.TextColor).HasMaxLength(32);
+
         builder.Property(p => p.IsActive)
             .IsRequired()
             .HasDefaultValue(true);

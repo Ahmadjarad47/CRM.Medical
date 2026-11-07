@@ -17,5 +17,11 @@ public sealed class SubscriptionPackage : BaseEntity
 
     public SubscriptionPackageTargetAudience TargetAudience { get; set; }
 
+    public string? ImageUrl { get; set; }
+
+    public string? BackgroundColor { get; set; }
+
+    public string? TextColor { get; set; }
+
     public bool IsActive { get; set; }
 }

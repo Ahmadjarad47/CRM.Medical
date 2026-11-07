@@ -26,6 +26,9 @@ public sealed class UpdateSubscriptionPackageCommandHandler(
         entity.Price = request.Price;
         entity.ValidityDays = request.ValidityDays;
         entity.TargetAudience = request.TargetAudience;
+        entity.ImageUrl = request.ImageUrl;
+        entity.BackgroundColor = request.BackgroundColor;
+        entity.TextColor = request.TextColor;
         entity.IsActive = request.IsActive;
         entity.UpdatedAt = dateTimeProvider.UtcNow;
 

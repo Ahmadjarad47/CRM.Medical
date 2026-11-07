@@ -7,11 +7,11 @@ using Microsoft.AspNetCore.Http;
 
 namespace CRM.Medical.Application.Features.Insurance.CQRS;
 
-public sealed record SubmitInsuranceApprovalRequestCommand(string PatientId, string InsuredName, string InsuranceNumber, string MobileNumber, IFormFile InsuranceCardImage, IFormFile PrescriptionImage) : IRequest<InsuranceApprovalSubmissionResponseDto>;
+public sealed record SubmitInsuranceApprovalRequestCommand(string PatientId, int? InsuranceCompanyId, string InsuredName, string InsuranceNumber, string MobileNumber, IFormFile InsuranceCardImage, IFormFile PrescriptionImage) : IRequest<InsuranceApprovalSubmissionResponseDto>;
 public sealed class SubmitInsuranceApprovalRequestCommandHandler(IInsuranceApprovalRequestService service) : IRequestHandler<SubmitInsuranceApprovalRequestCommand, InsuranceApprovalSubmissionResponseDto>
 {
     public Task<InsuranceApprovalSubmissionResponseDto> Handle(SubmitInsuranceApprovalRequestCommand r, CancellationToken ct) =>
-        service.SubmitAsync(r.PatientId, r.InsuredName, r.InsuranceNumber, r.MobileNumber, r.InsuranceCardImage, r.PrescriptionImage, ct);
+        service.SubmitAsync(r.PatientId, r.InsuranceCompanyId, r.InsuredName, r.InsuranceNumber, r.MobileNumber, r.InsuranceCardImage, r.PrescriptionImage, ct);
 }
 
 public sealed record ListMyInsuranceApprovalRequestsQuery(string PatientId, int Page, int PageSize) : IRequest<PagedResult<InsuranceApprovalRequestDto>>;

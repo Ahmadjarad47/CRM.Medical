@@ -31,6 +31,7 @@ public sealed class UpdateSlideCardCommandHandler(
         entity.DetailPageLink = request.DetailPageLink.Trim();
         entity.DisplayOrder = request.DisplayOrder;
         entity.IsActive = request.IsActive;
+        entity.ReminderSentAt = null;
         entity.UpdatedAt = dateTimeProvider.UtcNow;
 
         await slideCards.UpdateAsync(entity, cancellationToken);

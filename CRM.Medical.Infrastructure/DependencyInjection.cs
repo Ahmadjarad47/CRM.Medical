@@ -71,6 +71,8 @@ public static class DependencyInjection
         services.Configure<JwtSettings>(configuration.GetSection(JwtSettings.SectionName));
         services.Configure<S3StorageSettings>(configuration.GetSection(S3StorageSettings.SectionName));
         services.Configure<FirebaseOptions>(configuration.GetSection(FirebaseOptions.SectionName));
+        services.Configure<WhatsAppOtpOptions>(configuration.GetSection(WhatsAppOtpOptions.SectionName));
+        services.AddHttpClient();
         services.AddSingleton<IDatabaseConnectionStringBuilder, NpgsqlDatabaseConnectionStringBuilder>();
 
         services.AddSingleton<IAmazonS3>(sp =>
@@ -177,6 +179,7 @@ public static class DependencyInjection
         services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
         services.AddScoped<IRefreshTokenService, RefreshTokenService>();
         services.AddScoped<IUserCredentialValidator, UserCredentialValidator>();
+        services.AddScoped<IPhoneOtpService, PhoneOtpService>();
 
         // ── Email stubs (replace with real senders in production) ─────────────
         services.AddScoped<IEmailVerificationSender, LoggingEmailVerificationSender>();

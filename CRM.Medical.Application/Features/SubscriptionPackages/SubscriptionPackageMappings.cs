@@ -14,6 +14,9 @@ internal static class SubscriptionPackageMappings
             p.ValidityDays,
             ProfileMetadataMapper.ToJsonElement(p.IncludedTests),
             p.TargetAudience,
+            p.ImageUrl,
+            p.BackgroundColor,
+            p.TextColor,
             p.IsActive,
             p.CreatedAt,
             p.UpdatedAt);

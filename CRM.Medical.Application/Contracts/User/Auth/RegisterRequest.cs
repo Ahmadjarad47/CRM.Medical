@@ -10,4 +10,5 @@ public sealed record RegisterRequest(
     int? Age = null,
     string? Gender = null,
     string? Specialization = null,
-    string? LabName = null);
+    string? LabName = null,
+    string? PhoneVerificationToken = null);

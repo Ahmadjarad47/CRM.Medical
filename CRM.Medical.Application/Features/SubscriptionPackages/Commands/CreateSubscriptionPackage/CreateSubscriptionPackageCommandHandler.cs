@@ -24,6 +24,9 @@ public sealed class CreateSubscriptionPackageCommandHandler(
             ValidityDays = request.ValidityDays,
             IncludedTests = ProfileMetadataMapper.ToJsonDocument(request.IncludedTests),
             TargetAudience = request.TargetAudience,
+            ImageUrl = request.ImageUrl,
+            BackgroundColor = request.BackgroundColor,
+            TextColor = request.TextColor,
             IsActive = request.IsActive,
             CreatedAt = now
         };

@@ -9,6 +9,7 @@ public interface IInsuranceApprovalRequestService
 {
     Task<InsuranceApprovalSubmissionResponseDto> SubmitAsync(
         string patientId,
+        int? insuranceCompanyId,
         string insuredName,
         string insuranceNumber,
         string mobileNumber,

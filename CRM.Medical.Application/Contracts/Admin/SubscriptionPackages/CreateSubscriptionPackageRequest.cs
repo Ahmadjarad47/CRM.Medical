@@ -9,4 +9,7 @@ public sealed record CreateSubscriptionPackageRequest(
     int ValidityDays,
     JsonElement? IncludedTests,
     SubscriptionPackageTargetAudience TargetAudience,
+    string? ImageUrl,
+    string? BackgroundColor,
+    string? TextColor,
     bool IsActive = true);

@@ -23,6 +23,7 @@ public sealed class InsuranceApprovalRequestsController(ISender mediator) : Cont
         CancellationToken ct) =>
         mediator.Send(new SubmitInsuranceApprovalRequestCommand(
             User.GetRequiredUserId(),
+            request.InsuranceCompanyId,
             request.InsuredName,
             request.InsuranceNumber,
             request.MobileNumber,
