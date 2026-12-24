@@ -15,6 +15,10 @@ const long maxRequestBytes = 12 * 1024 * 1024;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Local secrets; the file is ignored by git. The server gets its secrets from the deploy workflow.
+if (builder.Environment.IsDevelopment())
+    builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: false);
+
 builder.Services.Configure<FormOptions>(options =>
 {
     options.MultipartBodyLengthLimit = maxRequestBytes;

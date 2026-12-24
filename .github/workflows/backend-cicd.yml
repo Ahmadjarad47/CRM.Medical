@@ -50,6 +50,14 @@ jobs:
           name: backend-publish
           path: ./publish
 
+      - name: Add secrets to settings
+        env:
+          APPSETTINGS_SECRETS: ${{ secrets.APPSETTINGS_SECRETS }}
+        run: |
+          test -n "$APPSETTINGS_SECRETS" || { echo "APPSETTINGS_SECRETS is not set"; exit 1; }
+          jq -s '.[0] * .[1]' ./publish/appsettings.json <(printf '%s' "$APPSETTINGS_SECRETS") > merged.json
+          mv merged.json ./publish/appsettings.json
+
       - name: Prepare SSH
         run: |
           mkdir -p ~/.ssh
