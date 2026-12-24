@@ -8,19 +8,7 @@ public sealed class UpdateAppointmentCommandHandler(IAppointmentService appointm
 {
     public async Task<Unit> Handle(UpdateAppointmentCommand request, CancellationToken cancellationToken)
     {
-        await appointments.UpdateAsync(
-            request.Id,
-            request.AvailabilityId,
-            request.TestRequestId,
-            request.UserId,
-            request.PatientLocationType,
-            request.Age,
-            request.Gender,
-            request.PatientLatitude,
-            request.PatientLongitude,
-            request.Notes,
-            request.Attachment,
-            cancellationToken);
+        await appointments.UpdateAsync(request, cancellationToken);
 
         return Unit.Value;
     }

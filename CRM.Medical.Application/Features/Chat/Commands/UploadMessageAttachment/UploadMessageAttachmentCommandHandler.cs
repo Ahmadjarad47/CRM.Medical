@@ -11,7 +11,7 @@ using MediatR;
 namespace CRM.Medical.Application.Features.Chat.Commands.UploadMessageAttachment;
 
 public sealed class UploadMessageAttachmentCommandHandler(
-    IChatPersistence chatPersistence,
+    IMessageStore messages,
     IChatAuthorizationService chatAuthorization,
     IChatUserSummaryLookup summaryLookup,
     IFileStorageService fileStorage,
@@ -22,7 +22,7 @@ public sealed class UploadMessageAttachmentCommandHandler(
 
     public async Task<MessageAttachmentDto> Handle(UploadMessageAttachmentCommand request, CancellationToken cancellationToken)
     {
-        var message = await chatPersistence.GetTrackedMessageAsync(request.MessageId, cancellationToken)
+        var message = await messages.GetTrackedMessageAsync(request.MessageId, cancellationToken)
             ?? throw new ApplicationNotFoundException("Message was not found.");
 
         await chatAuthorization.EnsureActiveParticipantAsync(request.ActorUserId, message.ConversationId, cancellationToken);
@@ -45,13 +45,13 @@ public sealed class UploadMessageAttachmentCommandHandler(
             CreatedAt = now
         };
 
-        await chatPersistence.AddMessageAttachmentAsync(attachment, cancellationToken);
+        await messages.AddMessageAttachmentAsync(attachment, cancellationToken);
 
         message.MessageType = ChatMessageType.File;
         message.FileUrl ??= url;
         message.UpdatedAt = now;
 
-        await chatPersistence.SaveChangesAsync(cancellationToken);
+        await messages.SaveChangesAsync(cancellationToken);
 
         var summaries = await summaryLookup.GetSummariesAsync([request.ActorUserId], cancellationToken);
         var uploader = summaries[request.ActorUserId];

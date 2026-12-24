@@ -4,9 +4,9 @@ using MediatR;
 
 namespace CRM.Medical.Application.Features.Store.Queries.ListStoreCoupons;
 
-public sealed class ListStoreCouponsQueryHandler(IStoreAdminService service)
+public sealed class ListStoreCouponsQueryHandler(IStoreCouponService service)
     : IRequestHandler<ListStoreCouponsQuery, IReadOnlyList<CouponDto>>
 {
     public Task<IReadOnlyList<CouponDto>> Handle(ListStoreCouponsQuery request, CancellationToken cancellationToken) =>
-        service.ListCouponsAsync(cancellationToken);
+        service.ListAsync(cancellationToken);
 }

@@ -1,5 +1,5 @@
+using CRM.Medical.Application.Features.Appointments.CQRS;
 using CRM.Medical.Application.Features.Appointments.DTOs;
-using Microsoft.AspNetCore.Http;
 
 namespace CRM.Medical.Application.Features.Appointments.Services;
 
@@ -14,38 +14,9 @@ public interface IAppointmentService
 
     Task<AppointmentDto> GetByIdAsync(int id, CancellationToken cancellationToken);
 
-    Task<AppointmentDto> CreateAsync(
-        int availabilityId,
-        int? testRequestId,
-        DateTime startTimeUtc,
-        DateTime endTimeUtc,
-        string patientLocationType,
-        int? age,
-        string? gender,
-        double? patientLatitude,
-        double? patientLongitude,
-        string? notes,
-        IFormFile? attachment,
-        CancellationToken cancellationToken);
+    Task<AppointmentDto> CreateAsync(CreateAppointmentCommand command, CancellationToken cancellationToken);
 
-    Task UpdateAsync(
-        int id,
-        int availabilityId,
-        int testRequestId,
-        string? userId,
-        string patientLocationType,
-        int? age,
-        string? gender,
-        double? patientLatitude,
-        double? patientLongitude,
-        string? notes,
-        IFormFile? attachment,
-        CancellationToken cancellationToken);
+    Task UpdateAsync(UpdateAppointmentCommand command, CancellationToken cancellationToken);
 
     Task CancelAsync(int id, CancellationToken cancellationToken);
-
-    Task<AppointmentDayAvailabilityDto> GetDayAvailabilityAsync(
-        DateTime date,
-        string? userId,
-        CancellationToken cancellationToken);
 }

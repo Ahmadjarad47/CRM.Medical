@@ -2,15 +2,16 @@ using CRM.Medical.API.Contracts.ServiceRequests;
 using CRM.Medical.Application.Common.Responses;
 using CRM.Medical.Application.Features.ServiceRequests.CQRS;
 using CRM.Medical.Application.Features.ServiceRequests.DTOs;
-using MediatR;
-using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace CRM.Medical.API.Controllers.ServiceRequests;
 
 [ApiController]
 [Route("api/client-join-requests")]
+[Authorize]
 public sealed class ClientJoinRequestsController(ISender mediator) : ControllerBase
 {
+    [AllowAnonymous]
     [HttpPost]
     [ProducesResponseType(typeof(ServiceRequestSubmissionResponseDto), StatusCodes.Status200OK)]
     public Task<ServiceRequestSubmissionResponseDto> Submit([FromBody] CreateClientJoinRequest request, CancellationToken ct) =>

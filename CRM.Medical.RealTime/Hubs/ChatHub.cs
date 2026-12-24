@@ -1,16 +1,13 @@
 using System.Security.Claims;
 using CRM.Medical.Application.Features.Chat.Commands.LeaveConversation;
 using CRM.Medical.Application.Features.Chat.Commands.MarkMessageAsRead;
-using CRM.Medical.Application.Common.Storage;
 using CRM.Medical.Application.Features.Chat.Commands.SendMessage;
 using CRM.Medical.Application.Features.Chat.Models;
 using CRM.Medical.Application.Features.Chat.Services;
-using CRM.Medical.Domain.Chat;
 using CRM.Medical.RealTime.Dtos;
 using CRM.Medical.RealTime.Groups;
 using CRM.Medical.RealTime.Presence;
 using MediatR;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Logging;
 
@@ -24,14 +21,13 @@ public sealed class ChatHub(
     IChatAuthorizationService chatAuthorization,
     IChatUserSummaryLookup chatUserSummaryLookup,
     PresenceLifecycleCoordinator presenceLifecycle,
-    IFileStorageService fileStorage,
+    ChatMessageAttachmentUploader attachments,
     ILogger<ChatHub> logger)
     : Hub<IChatClient>
 {
     public override async Task OnConnectedAsync()
     {
         var userId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
-
         if (!string.IsNullOrEmpty(userId))
         {
             var roles = Context.User!.FindAll(ClaimTypes.Role)
@@ -86,28 +82,8 @@ public sealed class ChatHub(
     public async Task SendMessage(SendMessageRequest request)
     {
         var userId = RequireUserId();
-        string? fileUrl = request.FileUrl;
-        if (request.FileContent is { Length: > 0 })
-        {
-            if (string.IsNullOrWhiteSpace(request.FileName))
-                throw new HubException("FILE_NAME_REQUIRED");
-
-            if (request.MessageType is not (ChatMessageType.File or ChatMessageType.Image))
-                throw new HubException("FILE_MESSAGE_TYPE_REQUIRED");
-
-            await using var stream = new MemoryStream(request.FileContent, writable: false);
-            IFormFile formFile = new FormFile(stream, 0, request.FileContent.Length, "file", Path.GetFileName(request.FileName))
-            {
-                Headers = new HeaderDictionary(),
-                ContentType = string.IsNullOrWhiteSpace(request.ContentType)
-                    ? "application/octet-stream"
-                    : request.ContentType!
-            };
-
-            fileUrl = request.MessageType == ChatMessageType.Image
-                ? await fileStorage.UploadImageAsync(formFile, Context.ConnectionAborted)
-                : await fileStorage.UploadFileAsync(formFile, "chat/messages", Context.ConnectionAborted);
-        }
+        await chatAuthorization.EnsureActiveParticipantAsync(userId, request.ConversationId, Context.ConnectionAborted);
+        var fileUrl = await attachments.UploadAsync(request, Context.ConnectionAborted) ?? request.FileUrl;
 
         await mediator.Send(
             new SendMessageCommand(
@@ -128,9 +104,6 @@ public sealed class ChatHub(
         var userId = RequireUserId();
         var displayName = ResolveDisplayName();
         await chatAuthorization.EnsureActiveParticipantAsync(userId, conversationId, Context.ConnectionAborted);
-        //var summaries = await chatUserSummaryLookup.GetSummariesAsync([userId], Context.ConnectionAborted);
-        //var user = summaries[userId];
-        //var user
         await Clients.OthersInGroup(ChatGroups.Conversation(conversationId))
             .Typing(new ChatTypingPayload(userId, displayName, true, null));
     }

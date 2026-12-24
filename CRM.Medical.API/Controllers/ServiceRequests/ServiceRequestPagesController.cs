@@ -2,15 +2,16 @@ using CRM.Medical.API.Contracts.ServiceRequests;
 using CRM.Medical.Application.Features.ServiceRequests.CQRS;
 using CRM.Medical.Application.Features.ServiceRequests.DTOs;
 using CRM.Medical.Domain.Enums;
-using MediatR;
-using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace CRM.Medical.API.Controllers.ServiceRequests;
 
 [ApiController]
 [Route("api/service-request-pages")]
+[Authorize]
 public sealed class ServiceRequestPagesController(ISender mediator) : ControllerBase
 {
+    [AllowAnonymous]
     [HttpGet("{pageType}")]
     [ProducesResponseType(typeof(ServiceRequestPageSettingDto), StatusCodes.Status200OK)]
     public Task<ServiceRequestPageSettingDto> GetPublic(ServiceRequestPageType pageType, CancellationToken ct) =>

@@ -1,13 +1,13 @@
 using CRM.Medical.API.Contracts.MedicalWorkflow;
 using CRM.Medical.Application.Features.Appointments.CQRS;
 using CRM.Medical.Application.Features.Appointments.DTOs;
-using MediatR;
-using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace CRM.Medical.API.Controllers.Users;
 
 [ApiController]
 [Route("api/appointments")]
+[Authorize]
 public sealed class AppointmentsController(ISender mediator) : ControllerBase
 {
     [HttpGet]

@@ -7,13 +7,12 @@ using CRM.Medical.Application.Features.Chat.Commands.MarkMessageAsRead;
 using CRM.Medical.Application.Features.Chat.Commands.SendMessage;
 using CRM.Medical.Application.Features.Chat.Commands.UploadMessageAttachment;
 using CRM.Medical.Application.Features.Chat.DTOs;
+using CRM.Medical.Application.Features.Chat.Queries.GetAvailableChatUsers;
 using CRM.Medical.Application.Features.Chat.Queries.GetConversationMessages;
 using CRM.Medical.Application.Features.Chat.Queries.GetConversationParticipants;
-using CRM.Medical.Application.Features.Chat.Queries.GetAvailableChatUsers;
 using CRM.Medical.Application.Features.Chat.Queries.GetMyConversations;
 using CRM.Medical.Application.Features.Chat.Queries.GetOnlineUsers;
-using MediatR;
-using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using Swashbuckle.AspNetCore.Annotations;
 
 namespace CRM.Medical.API.Controllers.Chat;
@@ -21,6 +20,7 @@ namespace CRM.Medical.API.Controllers.Chat;
 [ApiController]
 [Route("api/chat")]
 [SwaggerTag("Chat — includes nested `ChatUserSummaryDto` on user references (ids retained)")]
+[Authorize]
 public sealed class ChatController(ISender mediator) : ControllerBase
 {
     [HttpGet("conversations")]

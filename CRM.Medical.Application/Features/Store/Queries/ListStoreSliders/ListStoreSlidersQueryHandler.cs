@@ -4,9 +4,9 @@ using MediatR;
 
 namespace CRM.Medical.Application.Features.Store.Queries.ListStoreSliders;
 
-public sealed class ListStoreSlidersQueryHandler(IStoreAdminService service)
+public sealed class ListStoreSlidersQueryHandler(IStoreSliderService service)
     : IRequestHandler<ListStoreSlidersQuery, IReadOnlyList<StoreSliderDto>>
 {
     public Task<IReadOnlyList<StoreSliderDto>> Handle(ListStoreSlidersQuery request, CancellationToken cancellationToken) =>
-        service.ListSlidersAsync(cancellationToken);
+        service.ListAsync(cancellationToken);
 }

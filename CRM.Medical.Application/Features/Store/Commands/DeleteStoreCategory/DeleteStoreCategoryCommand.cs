@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 
 namespace CRM.Medical.Application.Features.Store.Commands.DeleteStoreCategory;
 

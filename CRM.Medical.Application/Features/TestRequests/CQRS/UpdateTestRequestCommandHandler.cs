@@ -8,18 +8,7 @@ public sealed class UpdateTestRequestCommandHandler(ITestRequestService testRequ
 {
     public async Task<Unit> Handle(UpdateTestRequestCommand request, CancellationToken cancellationToken)
     {
-        await testRequests.UpdateAsync(
-            request.Id,
-            request.RequestDate,
-            request.Status,
-            request.TotalAmount,
-            request.Notes,
-            request.Metadata,
-            request.DoctorId,
-            request.LabClientId,
-            request.DirectPatientId,
-            request.ExternalPatientId,
-            cancellationToken);
+        await testRequests.UpdateAsync(request, cancellationToken);
         return Unit.Value;
     }
 }

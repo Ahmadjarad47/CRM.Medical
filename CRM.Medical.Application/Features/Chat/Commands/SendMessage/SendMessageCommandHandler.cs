@@ -12,7 +12,8 @@ using MediatR;
 namespace CRM.Medical.Application.Features.Chat.Commands.SendMessage;
 
 public sealed class SendMessageCommandHandler(
-    IChatPersistence chatPersistence,
+    IConversationStore conversations,
+    IMessageStore messages,
     IChatAuthorizationService chatAuthorization,
     IChatRealtimeNotifier realtimeNotifier,
     IChatUserSummaryLookup summaryLookup,
@@ -32,7 +33,7 @@ public sealed class SendMessageCommandHandler(
 
         if (request.ReplyToId is { } replyId)
         {
-            var replied = await chatPersistence.GetMessageAsync(replyId, cancellationToken)
+            var replied = await messages.GetMessageAsync(replyId, cancellationToken)
                 ?? throw new ApplicationNotFoundException("Reply target message was not found.");
 
             if (replied.ConversationId != request.ConversationId)
@@ -55,8 +56,8 @@ public sealed class SendMessageCommandHandler(
             Attachments = []
         };
 
-        await chatPersistence.AddMessageAsync(entity, cancellationToken);
-        await chatPersistence.SaveChangesAsync(cancellationToken);
+        await messages.AddMessageAsync(entity, cancellationToken);
+        await messages.SaveChangesAsync(cancellationToken);
 
         var summaries = await summaryLookup.GetSummariesAsync([request.SenderUserId], cancellationToken);
         var senderSummary = summaries[request.SenderUserId];
@@ -76,7 +77,7 @@ public sealed class SendMessageCommandHandler(
 
         await realtimeNotifier.BroadcastNewMessageAsync(request.ConversationId, payload, cancellationToken);
 
-        var participants = await chatPersistence.GetActiveParticipantsAsync(request.ConversationId, cancellationToken);
+        var participants = await conversations.GetActiveParticipantsAsync(request.ConversationId, cancellationToken);
         foreach (var peer in participants.Where(p => p.UserId != request.SenderUserId))
         {
             await realtimeNotifier.NotifyConversationUpdatedAsync(

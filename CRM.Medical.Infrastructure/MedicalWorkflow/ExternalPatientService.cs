@@ -1,17 +1,17 @@
 using CRM.Medical.Application.Abstractions;
-using CRM.Medical.Application.Common.Queries;
+using CRM.Medical.Application.Authorization;
 using CRM.Medical.Application.Common.Responses;
 using CRM.Medical.Application.Exceptions;
+using CRM.Medical.Application.Features.ExternalPatients.CQRS;
 using CRM.Medical.Application.Features.ExternalPatients.DTOs;
 using CRM.Medical.Application.Features.ExternalPatients.Services;
 using CRM.Medical.Application.Features.MedicalWorkflow;
 using CRM.Medical.Application.Features.Users.Constants;
-using CRM.Medical.Application.Authorization;
 using CRM.Medical.Domain.Entities;
+using CRM.Medical.Infrastructure.Common;
 using CRM.Medical.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using System.Linq.Expressions;
 
 namespace CRM.Medical.Infrastructure.MedicalWorkflow;
 
@@ -21,23 +21,6 @@ public sealed class ExternalPatientService(
     UserManager<User> userManager,
     IAccessPolicyEvaluator accessPolicyEvaluator) : IExternalPatientService
 {
-    private static readonly IReadOnlyDictionary<string, Expression<Func<ExternalPatient, string?>>> SearchFields =
-        new Dictionary<string, Expression<Func<ExternalPatient, string?>>>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["name"] = e => e.FullName,
-            ["phone"] = e => e.PhoneNumber,
-            ["externalid"] = e => e.ExternalId,
-            ["gender"] = e => e.Gender,
-            ["linkeddirectpatient"] = e => e.LinkedDirectPatientId
-        };
-
-    private static readonly IReadOnlyDictionary<string, Func<string, Expression<Func<ExternalPatient, bool>>?>> ExactSearchFields =
-        new Dictionary<string, Func<string, Expression<Func<ExternalPatient, bool>>?>>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["id"] = token => ParseIntPredicate(token, value => e => e.Id == value),
-            ["age"] = token => ParseIntPredicate(token, value => e => e.Age == value)
-        };
-
     public async Task<PagedResult<ExternalPatientDto>> ListAsync(
         int page,
         int pageSize,
@@ -46,33 +29,13 @@ public sealed class ExternalPatientService(
     {
         MedicalWorkflowAuthorization.RequireAuthenticatedUser(currentUser);
 
-        var (normalizedPage, normalizedPageSize) = PaginationDefaults.Normalize(page, pageSize);
         var query = await accessPolicyEvaluator.ApplyAsync(db.ExternalPatients.AsNoTracking(), "external_patients", "read", cancellationToken);
 
-        query = query.ApplyAdvancedSearch(
-            search,
-            SearchFields,
-            ExactSearchFields,
-            BuildDefaultExactPredicate,
-            e => e.FullName,
-            e => e.PhoneNumber,
-            e => e.ExternalId,
-            e => e.Gender,
-            e => e.LinkedDirectPatientId);
+        query = query.ApplyExternalPatientSearch(search);
 
-        var totalCount = await query.CountAsync(cancellationToken);
-        var rows = await query
+        return await query
             .OrderByDescending(e => e.CreatedAt)
-            .ApplyPagination(normalizedPage, normalizedPageSize)
-            .ToListAsync(cancellationToken);
-
-        return new PagedResult<ExternalPatientDto>
-        {
-            Items = rows.Select(Map).ToList(),
-            Page = normalizedPage,
-            PageSize = normalizedPageSize,
-            TotalCount = totalCount
-        };
+            .ToPagedResultAsync(page, pageSize, Map, cancellationToken);
     }
 
     public async Task<ExternalPatientDto> GetByIdAsync(int id, CancellationToken cancellationToken)
@@ -87,36 +50,28 @@ public sealed class ExternalPatientService(
     }
 
 
-    public async Task<ExternalPatientDto> CreateAsync(
-        string fullName,
-        int? age,
-        string gender,
-        string phoneNumber,
-        string? externalId,
-        CancellationToken cancellationToken)
+    public async Task<ExternalPatientDto> CreateAsync(CreateExternalPatientCommand command, CancellationToken cancellationToken)
     {
         MedicalWorkflowAuthorization.RequireAuthenticatedUser(currentUser);
 
-        if (string.IsNullOrWhiteSpace(fullName))
+        if (string.IsNullOrWhiteSpace(command.FullName))
             throw new ApplicationBadRequestException("Full name is required.");
-        if (string.IsNullOrWhiteSpace(gender))
+        if (string.IsNullOrWhiteSpace(command.Gender))
             throw new ApplicationBadRequestException("Gender is required.");
-        if (string.IsNullOrWhiteSpace(phoneNumber))
+        if (string.IsNullOrWhiteSpace(command.PhoneNumber))
             throw new ApplicationBadRequestException("Phone number is required.");
 
         var entity = new ExternalPatient
         {
-            FullName = fullName.Trim(),
-            Age = age,
-            Gender = gender.Trim(),
-            PhoneNumber = phoneNumber.Trim(),
-            ExternalId = string.IsNullOrWhiteSpace(externalId) ? null : externalId.Trim(),
+            FullName = command.FullName.Trim(),
+            Age = command.Age,
+            Gender = command.Gender.Trim(),
+            PhoneNumber = command.PhoneNumber.Trim(),
+            ExternalId = InputGuard.TrimToNull(command.ExternalId),
             CreatedByUserId = currentUser.GetRequiredUserId()
         };
 
-        var canCreate = await accessPolicyEvaluator.CanAccessAsync(entity, "external_patients", "create", cancellationToken);
-        if (!canCreate)
-            throw new ApplicationForbiddenException("You cannot create this external patient.");
+        await accessPolicyEvaluator.RequireAccessAsync(entity, "external_patients", "create", "external patient", cancellationToken);
 
         db.ExternalPatients.Add(entity);
         await db.SaveChangesAsync(cancellationToken);
@@ -142,9 +97,7 @@ public sealed class ExternalPatientService(
         var entity = await db.ExternalPatients.FirstOrDefaultAsync(e => e.Id == externalPatientId, cancellationToken)
             ?? throw new ApplicationNotFoundException($"External patient '{externalPatientId}' was not found.");
 
-        var canUpdate = await accessPolicyEvaluator.CanAccessAsync(entity, "external_patients", "update", cancellationToken);
-        if (!canUpdate)
-            throw new ApplicationForbiddenException("You cannot update this external patient.");
+        await accessPolicyEvaluator.RequireAccessAsync(entity, "external_patients", "update", "external patient", cancellationToken);
 
         entity.LinkToDirectPatient(directPatientUserId);
         await db.SaveChangesAsync(cancellationToken);
@@ -152,12 +105,4 @@ public sealed class ExternalPatientService(
 
     private static ExternalPatientDto Map(ExternalPatient e) =>
         new(e.Id, e.FullName, e.Age, e.Gender, e.PhoneNumber, e.ExternalId, e.LinkedDirectPatientId, e.CreatedAt);
-
-    private static Expression<Func<ExternalPatient, bool>>? BuildDefaultExactPredicate(string token) =>
-        ParseIntPredicate(token, value => e => e.Id == value || e.Age == value);
-
-    private static Expression<Func<ExternalPatient, bool>>? ParseIntPredicate(
-        string token,
-        Func<int, Expression<Func<ExternalPatient, bool>>> predicateFactory) =>
-        int.TryParse(token, out var value) ? predicateFactory(value) : null;
 }

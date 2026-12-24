@@ -10,16 +10,7 @@ public sealed class UpdateMedicalTestCommandHandler(IMedicalTestService medicalT
         UpdateMedicalTestCommand request,
         CancellationToken cancellationToken)
     {
-        await medicalTests.UpdateAsync(
-            request.Id,
-            request.NameAr,
-            request.NameEn,
-            request.Price,
-            request.CategoryMedicalId,
-            request.SampleType,
-            request.ParameterSchema,
-            request.Status,
-            cancellationToken);
+        await medicalTests.UpdateAsync(request, cancellationToken);
         return Unit.Value;
     }
 }

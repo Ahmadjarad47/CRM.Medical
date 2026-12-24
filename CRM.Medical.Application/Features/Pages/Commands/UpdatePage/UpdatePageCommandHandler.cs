@@ -2,7 +2,6 @@ using CRM.Medical.Application.Abstractions;
 using CRM.Medical.Application.Common.Time;
 using CRM.Medical.Application.Exceptions;
 using CRM.Medical.Application.Features.Pages.DTOs;
-using CRM.Medical.Domain.Constants;
 using CRM.Medical.Domain.Entities;
 using MediatR;
 
@@ -23,25 +22,10 @@ public sealed class UpdatePageCommandHandler(
         var templateKey = request.TemplateKey.Trim();
         var publishStatus = PageFeatureHelpers.NormalizeStatus(request.PublishStatus);
 
-        if (await pages.TemplateKeyExistsAsync(templateKey, request.Id, cancellationToken))
-            throw new BusinessRuleException("Invalid page data", $"Template key '{templateKey}' already exists.");
+        await PageWriteChecks.EnsureValidAsync(
+            pages, templateKey, request.ParentId, request.Translations, request.Id, cancellationToken);
 
-        if (request.ParentId.HasValue)
-        {
-            var parentExists = await pages.GetByIdWithDetailsAsync(request.ParentId.Value, cancellationToken);
-            if (parentExists is null)
-                throw new ApplicationNotFoundException($"Parent page '{request.ParentId.Value}' was not found.");
-        }
-
-        foreach (var translation in request.Translations)
-        {
-            var language = PageFeatureHelpers.NormalizeLanguage(translation.Language);
-            var slug = PageFeatureHelpers.NormalizeSlug(translation.Slug);
-            if (await pages.SlugExistsAsync(language, slug, request.Id, cancellationToken))
-                throw new BusinessRuleException("Invalid page data", $"Slug '{slug}' already exists for language '{language}'.");
-        }
-
-        var (publishScheduledAt, publishedAt) = ResolvePublishingDates(
+        var (publishScheduledAt, publishedAt) = PageInputMapper.ResolvePublishingDates(
             publishStatus,
             request.PublishScheduledAt,
             request.PublishedAt,
@@ -60,11 +44,11 @@ public sealed class UpdatePageCommandHandler(
         entity.UpdatedAt = now;
 
         entity.Translations.Clear();
-        foreach (var translation in request.Translations.Select(MapTranslation))
+        foreach (var translation in request.Translations.Select(PageInputMapper.MapTranslation))
             entity.Translations.Add(translation);
 
         entity.ContentBlocks.Clear();
-        foreach (var block in request.ContentBlocks.Select(b => MapContentBlock(b, now)))
+        foreach (var block in request.ContentBlocks.Select(b => PageInputMapper.MapContentBlock(b, now)))
             entity.ContentBlocks.Add(block);
 
         var versionNumber = entity.Versions.Count == 0
@@ -78,7 +62,7 @@ public sealed class UpdatePageCommandHandler(
         entity.Versions.Add(new ContentVersion
         {
             VersionNumber = versionNumber,
-            SnapshotData = PageFeatureHelpers.BuildSnapshot(entity),
+            SnapshotData = PageSnapshot.BuildSnapshot(entity),
             ChangeNotes = string.IsNullOrWhiteSpace(request.ChangeNotes) ? "Updated page content" : request.ChangeNotes.Trim(),
             CreatedByUserId = versionCreatedBy,
             CreatedAt = now
@@ -87,65 +71,4 @@ public sealed class UpdatePageCommandHandler(
         await pages.UpdateAsync(entity, cancellationToken);
         return entity.ToDto();
     }
-
-    private static (DateTime? PublishScheduledAt, DateTime? PublishedAt) ResolvePublishingDates(
-        string publishStatus,
-        DateTime? publishScheduledAt,
-        DateTime? publishedAt,
-        DateTime now)
-    {
-        if (string.Equals(publishStatus, PagePublishStatuses.Published, StringComparison.OrdinalIgnoreCase))
-            return (null, publishedAt ?? now);
-
-        if (string.Equals(publishStatus, PagePublishStatuses.Scheduled, StringComparison.OrdinalIgnoreCase))
-            return (publishScheduledAt, null);
-
-        return (null, null);
-    }
-
-    private static PageTranslation MapTranslation(PageTranslationInput input) =>
-        new()
-        {
-            Language = PageFeatureHelpers.NormalizeLanguage(input.Language),
-            Title = input.Title.Trim(),
-            Slug = PageFeatureHelpers.NormalizeSlug(input.Slug),
-            MetaTitle = NormalizeOptional(input.MetaTitle),
-            MetaDescription = NormalizeOptional(input.MetaDescription),
-            MetaKeywords = NormalizeOptional(input.MetaKeywords),
-            OpenGraphImageUrl = NormalizeOptional(input.OpenGraphImageUrl),
-            CanonicalUrl = NormalizeOptional(input.CanonicalUrl),
-            BreadcrumbTitle = NormalizeOptional(input.BreadcrumbTitle)
-        };
-
-    private static ContentBlock MapContentBlock(ContentBlockInput input, DateTime now) =>
-        new()
-        {
-            BlockType = input.BlockType.Trim(),
-            Order = input.Order,
-            CustomCssClass = NormalizeOptional(input.CustomCssClass),
-            CustomStyles = PageFeatureHelpers.ToJsonDocument(input.CustomStyles),
-            Animation = NormalizeOptional(input.Animation),
-            VisibilityRules = PageFeatureHelpers.ToJsonDocument(input.VisibilityRules),
-            IsActive = input.IsActive,
-            CreatedAt = now,
-            Localizations = input.Localizations.Select(MapLocalization).ToList()
-        };
-
-    private static BlockLocalization MapLocalization(BlockLocalizationInput input) =>
-        new()
-        {
-            Language = PageFeatureHelpers.NormalizeLanguage(input.Language),
-            Heading = NormalizeOptional(input.Heading),
-            Subheading = NormalizeOptional(input.Subheading),
-            Description = NormalizeOptional(input.Description),
-            ContentData = PageFeatureHelpers.ToJsonDocument(input.ContentData),
-            MediaUrl = NormalizeOptional(input.MediaUrl),
-            MediaAltText = NormalizeOptional(input.MediaAltText),
-            ButtonText = NormalizeOptional(input.ButtonText),
-            ButtonLink = NormalizeOptional(input.ButtonLink),
-            ButtonStyle = NormalizeOptional(input.ButtonStyle)
-        };
-
-    private static string? NormalizeOptional(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

@@ -8,15 +8,7 @@ public sealed class UpdateCategoryMedicalCommandHandler(ICategoryMedicalService 
 {
     public async Task<Unit> Handle(UpdateCategoryMedicalCommand request, CancellationToken cancellationToken)
     {
-        await service.UpdateAsync(
-            request.Id,
-            request.NameAr,
-            request.NameEn,
-            request.Description,
-            request.Image,
-            request.DisplayOrder,
-            request.IsActive,
-            cancellationToken);
+        await service.UpdateAsync(request, cancellationToken);
         return Unit.Value;
     }
 }

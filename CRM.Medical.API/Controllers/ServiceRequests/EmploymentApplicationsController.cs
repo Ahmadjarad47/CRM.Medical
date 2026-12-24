@@ -2,15 +2,16 @@ using CRM.Medical.API.Contracts.ServiceRequests;
 using CRM.Medical.Application.Common.Responses;
 using CRM.Medical.Application.Features.ServiceRequests.CQRS;
 using CRM.Medical.Application.Features.ServiceRequests.DTOs;
-using MediatR;
-using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace CRM.Medical.API.Controllers.ServiceRequests;
 
 [ApiController]
 [Route("api/employment-applications")]
+[Authorize]
 public sealed class EmploymentApplicationsController(ISender mediator) : ControllerBase
 {
+    [AllowAnonymous]
     [HttpPost]
     [Consumes("multipart/form-data")]
     [ProducesResponseType(typeof(ServiceRequestSubmissionResponseDto), StatusCodes.Status200OK)]

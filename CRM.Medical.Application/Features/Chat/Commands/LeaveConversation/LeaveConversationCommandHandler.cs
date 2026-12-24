@@ -6,7 +6,7 @@ using MediatR;
 namespace CRM.Medical.Application.Features.Chat.Commands.LeaveConversation;
 
 public sealed class LeaveConversationCommandHandler(
-    IChatPersistence chatPersistence,
+    IConversationStore conversations,
     IChatAuthorizationService chatAuthorization,
     IDateTimeProvider dateTimeProvider)
     : IRequestHandler<LeaveConversationCommand, Unit>
@@ -15,7 +15,7 @@ public sealed class LeaveConversationCommandHandler(
     {
         await chatAuthorization.EnsureActiveParticipantAsync(request.UserId, request.ConversationId, cancellationToken);
 
-        await chatPersistence.LeaveConversationAsync(
+        await conversations.LeaveConversationAsync(
             request.UserId,
             request.ConversationId,
             dateTimeProvider.UtcNow,

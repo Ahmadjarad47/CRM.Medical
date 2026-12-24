@@ -5,25 +5,18 @@ using CRM.Medical.Application.Features.Users.Constants;
 using CRM.Medical.Domain.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using CRM.Medical.Infrastructure.Persistence;
 
 namespace CRM.Medical.Infrastructure.Chat;
 
-/// <summary>
-/// Enforces healthcare chat routing rules using Identity roles and <see cref="TestRequest"/> workflow links.
-/// </summary>
 public sealed class ChatAuthorizationService(
-    IChatPersistence chatPersistence,
-    UserManager<User> userManager,
-    MedicalDbContext db)
+    IConversationStore conversations,
+    ChatContactDirectory directory,
+    UserManager<User> userManager)
     : IChatAuthorizationService
 {
-    private readonly UserManager<User> _userManager = userManager;
-    private readonly MedicalDbContext _db = db;
-
     public async Task EnsureActiveParticipantAsync(string userId, Guid conversationId, CancellationToken cancellationToken = default)
     {
-        var ok = await chatPersistence.IsActiveParticipantAsync(userId, conversationId, cancellationToken);
+        var ok = await conversations.IsActiveParticipantAsync(userId, conversationId, cancellationToken);
 
         if (!ok)
             throw new ApplicationForbiddenException("You are not an active participant in this conversation.");
@@ -57,64 +50,50 @@ public sealed class ChatAuthorizationService(
         CancellationToken cancellationToken = default)
     {
         var actor = await RequireActiveUserAsync(actorUserId, cancellationToken);
-        var roles = await _userManager.GetRolesAsync(actor);
+        var roles = await userManager.GetRolesAsync(actor);
 
-        if (roles.Any(role => string.Equals(role, UserRoles.Admin, StringComparison.OrdinalIgnoreCase)))
+        if (roles.Contains(UserRoles.Admin, StringComparer.OrdinalIgnoreCase))
         {
-            return await _db.Users
-                .AsNoTracking()
-                .Where(user => user.IsActive && user.Id != actorUserId)
-                .OrderBy(user => user.FullName)
-                .Select(user => user.Id)
-                .ToListAsync(cancellationToken);
+            return await directory.GetAllActiveUserIdsExceptAsync(actorUserId, cancellationToken);
         }
 
         var candidateIds = new HashSet<string>(StringComparer.Ordinal);
 
-        foreach (var adminId in await GetActiveUserIdsInRoleAsync(UserRoles.Admin, cancellationToken))
-            candidateIds.Add(adminId);
+        candidateIds.UnionWith(await directory.GetActiveUserIdsInRoleAsync(UserRoles.Admin, cancellationToken));
 
-        var isDoctor = roles.Any(role => string.Equals(role, UserRoles.Doctor, StringComparison.OrdinalIgnoreCase));
-        var isLabPartner = roles.Any(role => string.Equals(role, UserRoles.LabPartner, StringComparison.OrdinalIgnoreCase));
-        var isPatientLike = roles.Any(role =>
-            string.Equals(role, UserRoles.Patient, StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(role, UserRoles.User, StringComparison.OrdinalIgnoreCase));
+        var isDoctor = roles.Contains(UserRoles.Doctor, StringComparer.OrdinalIgnoreCase);
+        var isLabPartner = roles.Contains(UserRoles.LabPartner, StringComparer.OrdinalIgnoreCase);
+        var isPatientLike = roles.Contains(UserRoles.Patient, StringComparer.OrdinalIgnoreCase)
+            || roles.Contains(UserRoles.User, StringComparer.OrdinalIgnoreCase);
 
         if (isPatientLike)
         {
             if (!string.IsNullOrWhiteSpace(actor.CreatedByUserId))
                 candidateIds.Add(actor.CreatedByUserId);
 
-            foreach (var id in await GetPatientRelatedProviderIdsAsync(actorUserId, cancellationToken))
-                candidateIds.Add(id);
+            candidateIds.UnionWith(await directory.GetPatientRelatedProviderIdsAsync(actorUserId, cancellationToken));
         }
 
         if (isLabPartner)
         {
-            foreach (var id in await GetCreatedUserIdsAsync(actorUserId, cancellationToken))
-                candidateIds.Add(id);
+            candidateIds.UnionWith(await directory.GetCreatedUserIdsAsync(actorUserId, cancellationToken));
 
-            foreach (var id in await GetLabRelatedPatientIdsAsync(actorUserId, cancellationToken))
-                candidateIds.Add(id);
+            candidateIds.UnionWith(await directory.GetLabRelatedPatientIdsAsync(actorUserId, cancellationToken));
 
-            foreach (var id in await GetActiveUserIdsInRoleAsync(UserRoles.Doctor, cancellationToken))
-                candidateIds.Add(id);
+            candidateIds.UnionWith(await directory.GetActiveUserIdsInRoleAsync(UserRoles.Doctor, cancellationToken));
         }
 
         if (isDoctor)
         {
-            foreach (var id in await GetCreatedUserIdsAsync(actorUserId, cancellationToken))
-                candidateIds.Add(id);
+            candidateIds.UnionWith(await directory.GetCreatedUserIdsAsync(actorUserId, cancellationToken));
 
-            foreach (var id in await GetDoctorRelatedPatientIdsAsync(actorUserId, cancellationToken))
-                candidateIds.Add(id);
+            candidateIds.UnionWith(await directory.GetDoctorRelatedPatientIdsAsync(actorUserId, cancellationToken));
 
-            foreach (var id in await GetActiveUserIdsInRoleAsync(UserRoles.LabPartner, cancellationToken))
-                candidateIds.Add(id);
+            candidateIds.UnionWith(await directory.GetActiveUserIdsInRoleAsync(UserRoles.LabPartner, cancellationToken));
         }
 
         candidateIds.Remove(actorUserId);
-        return await FilterToActiveUserIdsAsync(candidateIds, cancellationToken);
+        return await directory.FilterToActiveUserIdsAsync(candidateIds, cancellationToken);
     }
 
     public async Task<IReadOnlyList<string>> FilterToPeersActorMayChatAsync(
@@ -137,7 +116,7 @@ public sealed class ChatAuthorizationService(
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var user = await _userManager.FindByIdAsync(userId)
+        var user = await userManager.FindByIdAsync(userId)
             ?? throw new ApplicationUnauthorizedException("Unable to identify the current user.");
 
         if (!user.IsActive)
@@ -150,117 +129,10 @@ public sealed class ChatAuthorizationService(
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var peer = await _userManager.FindByIdAsync(peerId)
+        var peer = await userManager.FindByIdAsync(peerId)
             ?? throw new ApplicationBadRequestException($"User '{peerId}' was not found.");
 
         if (!peer.IsActive)
             throw new ApplicationBadRequestException($"User '{peerId}' is not active.");
-    }
-
-    private async Task<IReadOnlyList<string>> GetActiveUserIdsInRoleAsync(string roleName, CancellationToken cancellationToken)
-    {
-        return await (
-            from user in _db.Users.AsNoTracking()
-            join userRole in _db.UserRoles.AsNoTracking() on user.Id equals userRole.UserId
-            join role in _db.Roles.AsNoTracking() on userRole.RoleId equals role.Id
-            where user.IsActive && role.Name == roleName
-            orderby user.FullName
-            select user.Id)
-            .Distinct()
-            .ToListAsync(cancellationToken);
-    }
-
-    private async Task<IReadOnlyList<string>> GetCreatedUserIdsAsync(string actorUserId, CancellationToken cancellationToken)
-    {
-        return await _db.Users.AsNoTracking()
-            .Where(user => user.IsActive && user.CreatedByUserId == actorUserId)
-            .OrderBy(user => user.FullName)
-            .Select(user => user.Id)
-            .ToListAsync(cancellationToken);
-    }
-
-    private async Task<IReadOnlyList<string>> GetDoctorRelatedPatientIdsAsync(string doctorUserId, CancellationToken cancellationToken)
-    {
-        var directPatientIds = await _db.TestRequests.AsNoTracking()
-            .Where(request => request.DoctorId == doctorUserId && request.DirectPatientId != null)
-            .Select(request => request.DirectPatientId!)
-            .Distinct()
-            .ToListAsync(cancellationToken);
-
-        return directPatientIds.Distinct(StringComparer.Ordinal).ToList();
-    }
-
-    private async Task<IReadOnlyList<string>> GetLabRelatedPatientIdsAsync(string labUserId, CancellationToken cancellationToken)
-    {
-        var directPatientIds = await _db.TestRequests.AsNoTracking()
-            .Where(request => request.LabClientId == labUserId && request.DirectPatientId != null)
-            .Select(request => request.DirectPatientId!)
-            .Distinct()
-            .ToListAsync(cancellationToken);
-
-        return directPatientIds.Distinct(StringComparer.Ordinal).ToList();
-    }
-
-    private async Task<IReadOnlyList<string>> GetPatientRelatedProviderIdsAsync(string patientUserId, CancellationToken cancellationToken)
-    {
-        var directDoctorIds = await _db.TestRequests.AsNoTracking()
-            .Where(request => request.DirectPatientId == patientUserId)
-            .Where(request => request.DoctorId != null)
-            .Select(request => request.DoctorId!)
-            .Distinct()
-            .ToListAsync(cancellationToken);
-
-        var directLabIds = await _db.TestRequests.AsNoTracking()
-            .Where(request => request.DirectPatientId == patientUserId)
-            .Where(request => request.LabClientId != null)
-            .Select(request => request.LabClientId!)
-            .Distinct()
-            .ToListAsync(cancellationToken);
-
-        var externalDoctorIds = await (
-            from request in _db.TestRequests.AsNoTracking()
-            join externalPatient in _db.ExternalPatients.AsNoTracking()
-                on request.ExternalPatientId equals externalPatient.Id
-            where externalPatient.LinkedDirectPatientId == patientUserId
-            where request.DoctorId != null
-            select request.DoctorId!)
-            .Distinct()
-            .ToListAsync(cancellationToken);
-
-        var externalLabIds = await (
-            from request in _db.TestRequests.AsNoTracking()
-            join externalPatient in _db.ExternalPatients.AsNoTracking()
-                on request.ExternalPatientId equals externalPatient.Id
-            where externalPatient.LinkedDirectPatientId == patientUserId
-            where request.LabClientId != null
-            select request.LabClientId!)
-            .Distinct()
-            .ToListAsync(cancellationToken);
-
-        return directDoctorIds
-            .Concat(directLabIds)
-            .Concat(externalDoctorIds)
-            .Concat(externalLabIds)
-            .Distinct(StringComparer.Ordinal)
-            .ToList();
-    }
-
-    private async Task<IReadOnlyList<string>> FilterToActiveUserIdsAsync(
-        IEnumerable<string> userIds,
-        CancellationToken cancellationToken)
-    {
-        var distinctIds = userIds
-            .Where(static id => !string.IsNullOrWhiteSpace(id))
-            .Distinct(StringComparer.Ordinal)
-            .ToArray();
-
-        if (distinctIds.Length == 0)
-            return [];
-
-        return await _db.Users.AsNoTracking()
-            .Where(user => user.IsActive && distinctIds.Contains(user.Id))
-            .OrderBy(user => user.FullName)
-            .Select(user => user.Id)
-            .ToListAsync(cancellationToken);
     }
 }

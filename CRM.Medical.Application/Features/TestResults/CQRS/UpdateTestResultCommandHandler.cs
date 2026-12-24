@@ -8,13 +8,7 @@ public sealed class UpdateTestResultCommandHandler(ITestResultService testResult
 {
     public async Task<Unit> Handle(UpdateTestResultCommand request, CancellationToken cancellationToken)
     {
-        await testResults.UpdateAsync(
-            request.Id,
-            request.ResultDate,
-            request.ResultData,
-            request.PdfUrl,
-            request.Status,
-            cancellationToken);
+        await testResults.UpdateAsync(request, cancellationToken);
         return Unit.Value;
     }
 }

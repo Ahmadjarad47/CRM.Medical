@@ -10,16 +10,5 @@ public sealed class CreateTestRequestCommandHandler(ITestRequestService testRequ
     public Task<GroupedTestRequestDto> Handle(
         CreateTestRequestCommand request,
         CancellationToken cancellationToken) =>
-        testRequests.CreateAsync(
-            request.MedicalTestIds,
-            request.RequestDate,
-            request.Status,
-            request.TotalAmount,
-            request.Notes,
-            request.Metadata,
-            request.DoctorId,
-            request.LabClientId,
-            request.DirectPatientId,
-            request.ExternalPatientId,
-            cancellationToken);
+        testRequests.CreateAsync(request, cancellationToken);
 }

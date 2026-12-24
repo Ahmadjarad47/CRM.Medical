@@ -10,8 +10,7 @@ using CRM.Medical.Application.Features.Users.Commands.UpdateUser;
 using CRM.Medical.Application.Features.Users.DTOs;
 using CRM.Medical.Application.Features.Users.Queries.GetUserById;
 using CRM.Medical.Application.Features.Users.Queries.GetUsers;
-using MediatR;
-using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace CRM.Medical.API.Controllers.Users;
 
@@ -21,6 +20,7 @@ namespace CRM.Medical.API.Controllers.Users;
 /// </summary>
 [ApiController]
 [Route("api/users/management")]
+[Authorize]
 public sealed class UserManagementController(ISender mediator) : ControllerBase
 {
     /// <summary>List users (paged). Requires <c>User:View</c>.</summary>

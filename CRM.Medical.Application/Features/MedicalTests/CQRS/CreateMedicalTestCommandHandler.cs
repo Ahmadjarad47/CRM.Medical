@@ -10,13 +10,5 @@ public sealed class CreateMedicalTestCommandHandler(IMedicalTestService medicalT
     public Task<MedicalTestDto> Handle(
         CreateMedicalTestCommand request,
         CancellationToken cancellationToken) =>
-        medicalTests.CreateAsync(
-            request.NameAr,
-            request.NameEn,
-            request.Price,
-            request.CategoryMedicalId,
-            request.SampleType,
-            request.ParameterSchema,
-            request.Status,
-            cancellationToken);
+        medicalTests.CreateAsync(request, cancellationToken);
 }
