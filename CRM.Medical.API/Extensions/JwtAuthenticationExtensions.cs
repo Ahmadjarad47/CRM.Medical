@@ -42,8 +42,11 @@ public static class JwtAuthenticationExtensions
                         ctx.HandleResponse();
                         ctx.Response.StatusCode = 401;
                         ctx.Response.ContentType = "application/problem+json";
+                        // Carries the usual envelope fields next to the problem fields, so clients can read either.
                         await ctx.Response.WriteAsJsonAsync(new
                         {
+                            success = false,
+                            message = "Unauthorized",
                             type = "https://tools.ietf.org/html/rfc7235#section-3.1",
                             title = "Unauthorized",
                             status = 401,

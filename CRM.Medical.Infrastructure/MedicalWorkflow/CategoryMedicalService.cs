@@ -1,16 +1,15 @@
 using CRM.Medical.Application.Abstractions;
-using CRM.Medical.Application.Common.Queries;
+using CRM.Medical.Application.Authorization;
 using CRM.Medical.Application.Common.Responses;
 using CRM.Medical.Application.Common.Storage;
 using CRM.Medical.Application.Exceptions;
+using CRM.Medical.Application.Features.CategoryMedical.CQRS;
 using CRM.Medical.Application.Features.CategoryMedical.DTOs;
 using CRM.Medical.Application.Features.CategoryMedical.Services;
-using CRM.Medical.Application.Authorization;
 using CRM.Medical.Domain.Entities;
+using CRM.Medical.Infrastructure.Common;
 using CRM.Medical.Infrastructure.Persistence;
-using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
-using System.Linq.Expressions;
 
 namespace CRM.Medical.Infrastructure.MedicalWorkflow;
 
@@ -21,20 +20,6 @@ public sealed class CategoryMedicalService(
     IFileStorageService fileStorage)
     : ICategoryMedicalService
 {
-    private static readonly IReadOnlyDictionary<string, Expression<Func<CategoryMedical, string?>>> SearchFields =
-        new Dictionary<string, Expression<Func<CategoryMedical, string?>>>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["namear"] = c => c.NameAr,
-            ["nameen"] = c => c.NameEn,
-            ["description"] = c => c.Description
-        };
-
-    private static readonly IReadOnlyDictionary<string, Func<string, Expression<Func<CategoryMedical, bool>>?>> ExactSearchFields =
-        new Dictionary<string, Func<string, Expression<Func<CategoryMedical, bool>>?>>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["id"] = token => ParseIntPredicate(token, value => c => c.Id == value)
-        };
-
     public async Task<PagedResult<CategoryMedicalDto>> ListAsync(
         int page,
         int pageSize,
@@ -42,7 +27,6 @@ public sealed class CategoryMedicalService(
         bool? activeOnly,
         CancellationToken cancellationToken)
     {
-        var (normalizedPage, normalizedPageSize) = PaginationDefaults.Normalize(page, pageSize);
         var query = await accessPolicyEvaluator.ApplyAsync(
             db.CategoryMedical.AsNoTracking(),
             "category_medical",
@@ -52,29 +36,12 @@ public sealed class CategoryMedicalService(
         if (activeOnly == true)
             query = query.Where(c => c.IsActive);
 
-        query = query.ApplyAdvancedSearch(
-            search,
-            SearchFields,
-            ExactSearchFields,
-            BuildDefaultExactPredicate,
-            c => c.NameAr,
-            c => c.NameEn,
-            c => c.Description);
+        query = query.ApplyCategoryMedicalSearch(search);
 
-        var totalCount = await query.CountAsync(cancellationToken);
-        var items = await query
+        return await query
             .OrderBy(c => c.DisplayOrder)
             .ThenBy(c => c.Id)
-            .ApplyPagination(normalizedPage, normalizedPageSize)
-            .ToListAsync(cancellationToken);
-
-        return new PagedResult<CategoryMedicalDto>
-        {
-            Items = items.Select(Map).ToList(),
-            Page = normalizedPage,
-            PageSize = normalizedPageSize,
-            TotalCount = totalCount
-        };
+            .ToPagedResultAsync(page, pageSize, CategoryMedicalMapping.Map, cancellationToken);
     }
 
     public async Task<IReadOnlyList<CategoryMedicalDto>> ListAllAsync(
@@ -95,7 +62,7 @@ public sealed class CategoryMedicalService(
             .ThenBy(c => c.Id)
             .ToListAsync(cancellationToken);
 
-        return items.Select(Map).ToList();
+        return items.Select(CategoryMedicalMapping.Map).ToList();
     }
 
     public async Task<CategoryMedicalDto> GetByIdAsync(int id, CancellationToken cancellationToken)
@@ -108,79 +75,52 @@ public sealed class CategoryMedicalService(
             .FirstOrDefaultAsync(c => c.Id == id, cancellationToken)
             ?? throw new ApplicationNotFoundException($"Medical category '{id}' was not found.");
 
-        return Map(entity);
+        return CategoryMedicalMapping.Map(entity);
     }
 
-    public async Task<CategoryMedicalDto> CreateAsync(
-        string nameAr,
-        string nameEn,
-        string? description,
-        IFormFile? image,
-        int displayOrder,
-        bool isActive,
-        CancellationToken cancellationToken)
+    public async Task<CategoryMedicalDto> CreateAsync(CreateCategoryMedicalCommand command, CancellationToken cancellationToken)
     {
         var userId = user.GetRequiredUserId();
         var entity = new CategoryMedical
         {
-            NameAr = nameAr.Trim(),
-            NameEn = nameEn.Trim(),
-            Description = description?.Trim(),
-            DisplayOrder = displayOrder,
-            IsActive = isActive,
+            NameAr = command.NameAr.Trim(),
+            NameEn = command.NameEn.Trim(),
+            Description = command.Description?.Trim(),
+            DisplayOrder = command.DisplayOrder,
+            IsActive = command.IsActive,
             CreatedByUserId = userId
         };
 
-        var canCreate = await accessPolicyEvaluator.CanAccessAsync(entity, "category_medical", "create", cancellationToken);
-        if (!canCreate)
-            throw new ApplicationForbiddenException("You cannot create this medical category.");
+        await accessPolicyEvaluator.RequireAccessAsync(entity, "category_medical", "create", "medical category", cancellationToken);
 
-        if (image is { Length: > 0 })
-            entity.ImageUrl = await fileStorage.UploadImageAsync(image, cancellationToken);
+        if (command.Image is { Length: > 0 })
+            entity.ImageUrl = await fileStorage.UploadImageAsync(command.Image, cancellationToken);
 
         db.CategoryMedical.Add(entity);
         await db.SaveChangesAsync(cancellationToken);
 
-        return Map(entity);
+        return CategoryMedicalMapping.Map(entity);
     }
 
-    public async Task UpdateAsync(
-        int id,
-        string nameAr,
-        string nameEn,
-        string? description,
-        IFormFile? image,
-        int displayOrder,
-        bool isActive,
-        CancellationToken cancellationToken)
+    public async Task UpdateAsync(UpdateCategoryMedicalCommand command, CancellationToken cancellationToken)
     {
-        var entity = await db.CategoryMedical.FirstOrDefaultAsync(c => c.Id == id, cancellationToken)
-            ?? throw new ApplicationNotFoundException($"Medical category '{id}' was not found.");
+        var entity = await FindForChangeAsync(command.Id, "update", cancellationToken);
 
-        var canUpdate = await accessPolicyEvaluator.CanAccessAsync(entity, "category_medical", "update", cancellationToken);
-        if (!canUpdate)
-            throw new ApplicationForbiddenException("You cannot update this medical category.");
+        entity.NameAr = command.NameAr.Trim();
+        entity.NameEn = command.NameEn.Trim();
+        entity.Description = command.Description?.Trim();
+        if (command.Image is { Length: > 0 })
+            entity.ImageUrl = await fileStorage.UploadImageAsync(command.Image, cancellationToken);
 
-        entity.NameAr = nameAr.Trim();
-        entity.NameEn = nameEn.Trim();
-        entity.Description = description?.Trim();
-        if (image is { Length: > 0 })
-            entity.ImageUrl = await fileStorage.UploadImageAsync(image, cancellationToken);
-
-        entity.DisplayOrder = displayOrder;
-        entity.IsActive = isActive;
+        entity.DisplayOrder = command.DisplayOrder;
+        entity.IsActive = command.IsActive;
 
         await db.SaveChangesAsync(cancellationToken);
     }
 
     public async Task DeleteAsync(int id, CancellationToken cancellationToken)
     {
-        var entity = await db.CategoryMedical.FirstOrDefaultAsync(c => c.Id == id, cancellationToken)
-            ?? throw new ApplicationNotFoundException($"Medical category '{id}' was not found.");
-
-        var canDelete = await accessPolicyEvaluator.CanAccessAsync(entity, "category_medical", "delete", cancellationToken);
-        if (!canDelete)
-            throw new ApplicationForbiddenException("You cannot delete this medical category.");
+        var entity = await FindForChangeAsync(id, "delete", cancellationToken);
 
         var inUse = await db.MedicalTests.AnyAsync(t => t.CategoryMedicalId == id, cancellationToken);
         if (inUse)
@@ -190,23 +130,12 @@ public sealed class CategoryMedicalService(
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    private static CategoryMedicalDto Map(CategoryMedical e) =>
-        new(
-            e.Id,
-            e.NameAr,
-            e.NameEn,
-            e.Description,
-            e.ImageUrl,
-            e.DisplayOrder,
-            e.IsActive,
-            e.CreatedAt,
-            e.UpdatedAt);
-
-    private static Expression<Func<CategoryMedical, bool>>? BuildDefaultExactPredicate(string token) =>
-        ParseIntPredicate(token, value => c => c.Id == value);
-
-    private static Expression<Func<CategoryMedical, bool>>? ParseIntPredicate(
-        string token,
-        Func<int, Expression<Func<CategoryMedical, bool>>> predicateFactory) =>
-        int.TryParse(token, out var value) ? predicateFactory(value) : null;
+    private async Task<CategoryMedical> FindForChangeAsync(int id, string action, CancellationToken cancellationToken)
+    {
+        var entity = await db.CategoryMedical.FirstOrDefaultAsync(c => c.Id == id, cancellationToken)
+            ?? throw new ApplicationNotFoundException($"Medical category '{id}' was not found.");
+        await accessPolicyEvaluator.RequireAccessAsync(
+            entity, "category_medical", action, "medical category", cancellationToken);
+        return entity;
+    }
 }

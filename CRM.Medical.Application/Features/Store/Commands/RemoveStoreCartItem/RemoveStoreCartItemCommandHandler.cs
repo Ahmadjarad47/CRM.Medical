@@ -1,4 +1,4 @@
-﻿using CRM.Medical.Application.Features.Store.Services;
+using CRM.Medical.Application.Features.Store.Services;
 using MediatR;
 
 namespace CRM.Medical.Application.Features.Store.Commands.RemoveStoreCartItem;

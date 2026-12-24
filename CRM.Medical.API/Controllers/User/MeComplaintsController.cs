@@ -5,13 +5,12 @@ using CRM.Medical.Application.Features.Complaints.Commands.SubmitComplaint;
 using CRM.Medical.Application.Features.Complaints.DTOs;
 using CRM.Medical.Application.Features.Complaints.Queries.GetMyComplaintById;
 using CRM.Medical.Application.Features.Complaints.Queries.GetMyComplaints;
-using MediatR;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace CRM.Medical.API.Controllers.User;
 
 [Route("api/users/me/complaints")]
+[Authorize]
 public sealed class MeComplaintsController(ISender mediator) : UserBaseController
 {
     [HttpGet]

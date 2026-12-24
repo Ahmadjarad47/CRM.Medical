@@ -10,12 +10,5 @@ public sealed class CreateCategoryMedicalCommandHandler(ICategoryMedicalService 
     public Task<CategoryMedicalDto> Handle(
         CreateCategoryMedicalCommand request,
         CancellationToken cancellationToken) =>
-        service.CreateAsync(
-            request.NameAr,
-            request.NameEn,
-            request.Description,
-            request.Image,
-            request.DisplayOrder,
-            request.IsActive,
-            cancellationToken);
+        service.CreateAsync(request, cancellationToken);
 }

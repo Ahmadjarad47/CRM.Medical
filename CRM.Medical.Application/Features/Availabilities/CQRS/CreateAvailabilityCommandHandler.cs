@@ -10,11 +10,5 @@ public sealed class CreateAvailabilityCommandHandler(IAvailabilityService availa
     public Task<AvailabilityDto> Handle(
         CreateAvailabilityCommand request,
         CancellationToken cancellationToken) =>
-        availabilities.CreateAsync(
-            request.DayOfWeek,
-            request.StartTime,
-            request.EndTime,
-            request.SlotDuration,
-            request.IsActive,
-            cancellationToken);
+        availabilities.CreateAsync(request, cancellationToken);
 }

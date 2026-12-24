@@ -4,11 +4,11 @@ using MediatR;
 
 namespace CRM.Medical.Application.Features.Appointments.CQRS;
 
-public sealed class GetDayAppointmentAvailabilityQueryHandler(IAppointmentService appointments)
+public sealed class GetDayAppointmentAvailabilityQueryHandler(IAppointmentSlotService slots)
     : IRequestHandler<GetDayAppointmentAvailabilityQuery, AppointmentDayAvailabilityDto>
 {
     public Task<AppointmentDayAvailabilityDto> Handle(
         GetDayAppointmentAvailabilityQuery request,
         CancellationToken cancellationToken) =>
-        appointments.GetDayAvailabilityAsync(request.Date, request.UserId, cancellationToken);
+        slots.GetDayAvailabilityAsync(request.Date, request.UserId, cancellationToken);
 }

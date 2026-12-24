@@ -5,13 +5,13 @@ using CRM.Medical.Application.Features.Users.Commands.RequestAccountDeletion;
 using CRM.Medical.Application.Features.Users.Commands.UpdateUser;
 using CRM.Medical.Application.Features.Users.DTOs;
 using CRM.Medical.Application.Features.Users.Queries.GetUserById;
-using MediatR;
-using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace CRM.Medical.API.Controllers.User;
 
 /// <summary>Authenticated user self-service (caller identity from JWT).</summary>
 [Route("api/users/me")]
+[Authorize]
 public sealed class ProfileController(ISender mediator) : UserBaseController
 {
     [HttpGet]

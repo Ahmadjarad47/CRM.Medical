@@ -11,16 +11,6 @@ public interface INotificationService
         int pageSize,
         CancellationToken cancellationToken);
 
-    Task SaveDeviceTokenAsync(
-        string userId,
-        NotificationDeviceTokenUpsertRequest request,
-        CancellationToken cancellationToken);
-
-    Task RemoveDeviceTokenAsync(
-        string userId,
-        string fcmToken,
-        CancellationToken cancellationToken);
-
     Task SendAdminNotificationAsync(
         AdminNotificationRequest request,
         CancellationToken cancellationToken);

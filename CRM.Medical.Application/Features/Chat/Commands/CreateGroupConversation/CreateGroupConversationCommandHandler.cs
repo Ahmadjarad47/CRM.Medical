@@ -10,7 +10,8 @@ using MediatR;
 namespace CRM.Medical.Application.Features.Chat.Commands.CreateGroupConversation;
 
 public sealed class CreateGroupConversationCommandHandler(
-    IChatPersistence chatPersistence,
+    IConversationStore conversations,
+    IMessageStore messages,
     IChatAuthorizationService chatAuthorization,
     IChatUserSummaryLookup summaryLookup,
     IDateTimeProvider dateTimeProvider)
@@ -66,11 +67,11 @@ public sealed class CreateGroupConversationCommandHandler(
             });
         }
 
-        await chatPersistence.AddConversationAsync(conversation, cancellationToken);
-        await chatPersistence.AddParticipantsAsync(participants, cancellationToken);
-        await chatPersistence.SaveChangesAsync(cancellationToken);
+        await conversations.AddConversationAsync(conversation, cancellationToken);
+        await conversations.AddParticipantsAsync(participants, cancellationToken);
+        await conversations.SaveChangesAsync(cancellationToken);
 
-        var unread = await chatPersistence.CountUnreadForUserAsync(request.ActorUserId, conversationId, cancellationToken);
+        var unread = await messages.CountUnreadForUserAsync(request.ActorUserId, conversationId, cancellationToken);
 
         var summaries = await summaryLookup.GetSummariesAsync([request.ActorUserId], cancellationToken);
         summaries.TryGetValue(request.ActorUserId, out var createdByUser);

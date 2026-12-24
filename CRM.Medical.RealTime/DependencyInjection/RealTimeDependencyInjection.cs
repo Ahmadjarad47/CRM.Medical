@@ -18,6 +18,7 @@ public static class RealTimeDependencyInjection
     public static IServiceCollection AddCrmRealTimeChat(this IServiceCollection services)
     {
         services.AddSignalR();
+        services.AddScoped<ChatMessageAttachmentUploader>();
 
         services.AddSingleton<IChatRealtimeNotifier, ChatRealtimeNotifier>();
         services.AddSingleton<IPresenceEventNotifier, OnlineUsersPresenceNotifier>();
@@ -30,7 +31,7 @@ public static class RealTimeDependencyInjection
             var lf = sp.GetRequiredService<ILoggerFactory>();
             return mux is null
                 ? new NullConnectionManager(lf.CreateLogger<NullConnectionManager>())
-                : new RedisConnectionManager(mux, lf.CreateLogger<RedisConnectionManager>());
+                : new RedisConnectionManager(mux, new RedisUserRolesStore(mux), lf.CreateLogger<RedisConnectionManager>());
         });
 
         return services;
@@ -39,8 +40,8 @@ public static class RealTimeDependencyInjection
     /// <summary>Maps SignalR hubs (call after <c>UseAuthorization</c>).</summary>
     public static WebApplication MapCrmChatHubs(this WebApplication app)
     {
-        app.MapHub<ChatHub>("/hubs/chat");
-        app.MapHub<OnlineUsersHub>("/hubs/online-users");
+        app.MapHub<ChatHub>("/hubs/chat").RequireAuthorization();
+        app.MapHub<OnlineUsersHub>("/hubs/online-users").RequireAuthorization();
         return app;
     }
 }

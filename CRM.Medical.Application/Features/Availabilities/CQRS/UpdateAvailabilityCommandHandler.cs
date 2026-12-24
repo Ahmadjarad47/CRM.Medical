@@ -10,14 +10,7 @@ public sealed class UpdateAvailabilityCommandHandler(IAvailabilityService availa
         UpdateAvailabilityCommand request,
         CancellationToken cancellationToken)
     {
-        await availabilities.UpdateAsync(
-            request.Id,
-            request.DayOfWeek,
-            request.StartTime,
-            request.EndTime,
-            request.SlotDuration,
-            request.IsActive,
-            cancellationToken);
+        await availabilities.UpdateAsync(request, cancellationToken);
 
         return Unit.Value;
     }

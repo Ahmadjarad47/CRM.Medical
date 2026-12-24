@@ -1,21 +1,13 @@
 using CRM.Medical.Application.Common.Responses;
+using CRM.Medical.Application.Features.Insurance.CQRS;
 using CRM.Medical.Application.Features.Insurance.DTOs;
 using CRM.Medical.Domain.Enums;
-using Microsoft.AspNetCore.Http;
 
 namespace CRM.Medical.Application.Features.Insurance.Services;
 
 public interface IInsuranceApprovalRequestService
 {
-    Task<InsuranceApprovalSubmissionResponseDto> SubmitAsync(
-        string patientId,
-        int? insuranceCompanyId,
-        string insuredName,
-        string insuranceNumber,
-        string mobileNumber,
-        IFormFile insuranceCardImage,
-        IFormFile prescriptionImage,
-        CancellationToken cancellationToken);
+    Task<InsuranceApprovalSubmissionResponseDto> SubmitAsync(SubmitInsuranceApprovalRequestCommand command, CancellationToken cancellationToken);
 
     Task<PagedResult<InsuranceApprovalRequestDto>> ListMyAsync(
         string patientId,

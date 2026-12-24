@@ -3,13 +3,13 @@ using CRM.Medical.API.Contracts.MedicalWorkflow;
 using CRM.Medical.Application.Common.Responses;
 using CRM.Medical.Application.Features.TestRequests.CQRS;
 using CRM.Medical.Application.Features.TestRequests.DTOs;
-using MediatR;
-using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace CRM.Medical.API.Controllers.Users;
 
 [ApiController]
 [Route("api/test-requests")]
+[Authorize]
 public sealed class TestRequestsController(ISender mediator) : ControllerBase
 {
     [HttpGet]

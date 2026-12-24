@@ -1,41 +1,22 @@
-using System.Text.Json;
 using CRM.Medical.Application.Abstractions;
-using CRM.Medical.Application.Common.Queries;
+using CRM.Medical.Application.Authorization;
 using CRM.Medical.Application.Common.Responses;
 using CRM.Medical.Application.Exceptions;
+using CRM.Medical.Application.Features.MedicalTests.CQRS;
 using CRM.Medical.Application.Features.MedicalTests.DTOs;
 using CRM.Medical.Application.Features.MedicalTests.Services;
 using CRM.Medical.Application.Features.MedicalWorkflow;
-using CRM.Medical.Application.Authorization;
 using CRM.Medical.Domain.Entities;
 using CRM.Medical.Domain.Enums;
+using CRM.Medical.Infrastructure.Common;
 using CRM.Medical.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using System.Linq.Expressions;
 
 namespace CRM.Medical.Infrastructure.MedicalWorkflow;
 
 public sealed class MedicalTestService(MedicalDbContext db, ICurrentUserAccessor user, IAccessPolicyEvaluator accessPolicyEvaluator)
     : IMedicalTestService
 {
-    private static readonly IReadOnlyDictionary<string, Expression<Func<MedicalTest, string?>>> SearchFields =
-        new Dictionary<string, Expression<Func<MedicalTest, string?>>>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["namear"] = t => t.NameAr,
-            ["nameen"] = t => t.NameEn,
-            ["categorynamear"] = t => t.CategoryMedical.NameAr,
-            ["categorynameen"] = t => t.CategoryMedical.NameEn,
-            ["sample"] = t => t.SampleType
-        };
-
-    private static readonly IReadOnlyDictionary<string, Func<string, Expression<Func<MedicalTest, bool>>?>> ExactSearchFields =
-        new Dictionary<string, Func<string, Expression<Func<MedicalTest, bool>>?>>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["id"] = token => ParseIntPredicate(token, value => t => t.Id == value),
-            ["categorymedicalid"] = token => ParseIntPredicate(token, value => t => t.CategoryMedicalId == value),
-            ["status"] = ParseStatusPredicate
-        };
-
     public async Task<PagedResult<MedicalTestDto>> ListAsync(
         int page,
         int pageSize,
@@ -43,9 +24,6 @@ public sealed class MedicalTestService(MedicalDbContext db, ICurrentUserAccessor
         int? categoryMedicalId,
         CancellationToken cancellationToken)
     {
-        //MedicalWorkflowAuthorization.RequireAuthenticatedUser(user);
-
-        var (normalizedPage, normalizedPageSize) = PaginationDefaults.Normalize(page, pageSize);
         var query = await accessPolicyEvaluator.ApplyAsync(
             db.MedicalTests.AsNoTracking().Include(t => t.CategoryMedical),
             "medical_tests",
@@ -55,36 +33,15 @@ public sealed class MedicalTestService(MedicalDbContext db, ICurrentUserAccessor
         if (categoryMedicalId is not null)
             query = query.Where(t => t.CategoryMedicalId == categoryMedicalId.Value);
 
-        query = query.ApplyAdvancedSearch(
-            search,
-            SearchFields,
-            ExactSearchFields,
-            BuildDefaultExactPredicate,
-            t => t.NameAr,
-            t => t.NameEn,
-            t => t.CategoryMedical.NameAr,
-            t => t.CategoryMedical.NameEn,
-            t => t.SampleType);
+        query = query.ApplyMedicalTestSearch(search);
 
-        var totalCount = await query.CountAsync(cancellationToken);
-        var items = await query
+        return await query
             .OrderBy(t => t.Id)
-            .ApplyPagination(normalizedPage, normalizedPageSize)
-            .ToListAsync(cancellationToken);
-
-        return new PagedResult<MedicalTestDto>
-        {
-            Items = items.Select(Map).ToList(),
-            Page = normalizedPage,
-            PageSize = normalizedPageSize,
-            TotalCount = totalCount
-        };
+            .ToPagedResultAsync(page, pageSize, MedicalTestMapping.Map, cancellationToken);
     }
 
     public async Task<MedicalTestDto> GetByIdAsync(int id, CancellationToken cancellationToken)
     {
-        //MedicalWorkflowAuthorization.RequireAuthenticatedUser(user);
-
         var entity = await (await accessPolicyEvaluator.ApplyAsync(
                 db.MedicalTests.AsNoTracking().Include(t => t.CategoryMedical),
                 "medical_tests",
@@ -93,92 +50,58 @@ public sealed class MedicalTestService(MedicalDbContext db, ICurrentUserAccessor
             .FirstOrDefaultAsync(t => t.Id == id, cancellationToken)
             ?? throw new ApplicationNotFoundException($"Medical test '{id}' was not found.");
 
-        return Map(entity);
+        return MedicalTestMapping.Map(entity);
     }
 
-    public async Task<MedicalTestDto> CreateAsync(
-        string nameAr,
-        string nameEn,
-        double price,
-        int categoryMedicalId,
-        string sampleType,
-        JsonDocument? parameterSchema,
-        MedicalTestStatus status,
-        CancellationToken cancellationToken)
+    public async Task<MedicalTestDto> CreateAsync(CreateMedicalTestCommand command, CancellationToken cancellationToken)
     {
-        //MedicalWorkflowAuthorization.RequireAuthenticatedUser(user);
-
-        await EnsureCategoryMedicalExistsAsync(categoryMedicalId, cancellationToken);
+        await EnsureCategoryMedicalExistsAsync(command.CategoryMedicalId, cancellationToken);
 
         var userId = user.GetRequiredUserId();
         var entity = new MedicalTest
         {
-            NameAr = nameAr.Trim(),
-            NameEn = nameEn.Trim(),
-            Price = price,
-            CategoryMedicalId = categoryMedicalId,
-            SampleType = sampleType.Trim(),
-            ParameterSchema = parameterSchema,
-            Status = status,
+            NameAr = command.NameAr.Trim(),
+            NameEn = command.NameEn.Trim(),
+            Price = command.Price,
+            CategoryMedicalId = command.CategoryMedicalId,
+            SampleType = command.SampleType.Trim(),
+            ParameterSchema = command.ParameterSchema,
+            Status = command.Status,
             CreatedByUserId = userId
         };
 
-        var canCreate = await accessPolicyEvaluator.CanAccessAsync(entity, "medical_tests", "create", cancellationToken);
-        if (!canCreate)
-            throw new ApplicationForbiddenException("You cannot create this medical test.");
+        await accessPolicyEvaluator.RequireAccessAsync(entity, "medical_tests", "create", "medical test", cancellationToken);
 
         db.MedicalTests.Add(entity);
         await db.SaveChangesAsync(cancellationToken);
 
         await db.Entry(entity).Reference(t => t.CategoryMedical).LoadAsync(cancellationToken);
 
-        return Map(entity);
+        return MedicalTestMapping.Map(entity);
     }
 
-    public async Task UpdateAsync(
-        int id,
-        string nameAr,
-        string nameEn,
-        double price,
-        int categoryMedicalId,
-        string sampleType,
-        JsonDocument? parameterSchema,
-        MedicalTestStatus status,
-        CancellationToken cancellationToken)
+    public async Task UpdateAsync(UpdateMedicalTestCommand command, CancellationToken cancellationToken)
     {
-        //MedicalWorkflowAuthorization.RequireAuthenticatedUser(user);
+        await EnsureCategoryMedicalExistsAsync(command.CategoryMedicalId, cancellationToken);
 
-        await EnsureCategoryMedicalExistsAsync(categoryMedicalId, cancellationToken);
+        var entity = await FindForChangeAsync(command.Id, "update", "medical test", cancellationToken);
 
-        var entity = await db.MedicalTests
-            .Include(t => t.CategoryMedical)
-            .FirstOrDefaultAsync(t => t.Id == id, cancellationToken)
-            ?? throw new ApplicationNotFoundException($"Medical test '{id}' was not found.");
-        var canUpdate = await accessPolicyEvaluator.CanAccessAsync(entity, "medical_tests", "update", cancellationToken);
-        if (!canUpdate)
-            throw new ApplicationForbiddenException("You cannot update this medical test.");
-
-        entity.NameAr = nameAr.Trim();
-        entity.NameEn = nameEn.Trim();
-        entity.Price = price;
-        entity.CategoryMedicalId = categoryMedicalId;
-        entity.SampleType = sampleType.Trim();
-        entity.ParameterSchema = parameterSchema;
-        entity.Status = status;
+        entity.NameAr = command.NameAr.Trim();
+        entity.NameEn = command.NameEn.Trim();
+        entity.Price = command.Price;
+        entity.CategoryMedicalId = command.CategoryMedicalId;
+        entity.SampleType = command.SampleType.Trim();
+        entity.ParameterSchema = command.ParameterSchema;
+        entity.Status = command.Status;
 
         await db.SaveChangesAsync(cancellationToken);
-        await db.Entry(entity).Reference(t => t.CategoryMedical).LoadAsync(cancellationToken);
     }
 
     public async Task DeleteAsync(int id, CancellationToken cancellationToken)
     {
         MedicalWorkflowAuthorization.RequireAuthenticatedUser(user);
 
-        var entity = await db.MedicalTests.FirstOrDefaultAsync(t => t.Id == id, cancellationToken)
-            ?? throw new ApplicationNotFoundException($"Medical test '{id}' was not found.");
-        var canDelete = await accessPolicyEvaluator.CanAccessAsync(entity, "medical_tests", "delete", cancellationToken);
-        if (!canDelete)
-            throw new ApplicationForbiddenException("You cannot delete this medical test.");
+        var entity = await FindForChangeAsync(id, "delete", "medical test", cancellationToken);
 
         var inUse = await db.TestRequests.AnyAsync(r => r.MedicalTestId == id, cancellationToken);
         if (inUse)
@@ -190,14 +113,22 @@ public sealed class MedicalTestService(MedicalDbContext db, ICurrentUserAccessor
 
     public async Task ToggleStatusAsync(int id, MedicalTestStatus status, CancellationToken cancellationToken)
     {
-        var entity = await db.MedicalTests.FirstOrDefaultAsync(t => t.Id == id, cancellationToken)
-            ?? throw new ApplicationNotFoundException($"Medical test '{id}' was not found.");
-        var canUpdate = await accessPolicyEvaluator.CanAccessAsync(entity, "medical_tests", "update", cancellationToken);
-        if (!canUpdate)
-            throw new ApplicationForbiddenException("You cannot update this medical test status.");
+        var entity = await FindForChangeAsync(id, "update", "medical test status", cancellationToken);
 
         entity.Status = status;
         await db.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task<MedicalTest> FindForChangeAsync(
+        int id,
+        string action,
+        string label,
+        CancellationToken cancellationToken)
+    {
+        var entity = await db.MedicalTests.FirstOrDefaultAsync(t => t.Id == id, cancellationToken)
+            ?? throw new ApplicationNotFoundException($"Medical test '{id}' was not found.");
+        await accessPolicyEvaluator.RequireAccessAsync(entity, "medical_tests", action, label, cancellationToken);
+        return entity;
     }
 
     private async Task EnsureCategoryMedicalExistsAsync(int categoryMedicalId, CancellationToken cancellationToken)
@@ -206,32 +137,4 @@ public sealed class MedicalTestService(MedicalDbContext db, ICurrentUserAccessor
         if (!exists)
             throw new ApplicationNotFoundException($"Medical category '{categoryMedicalId}' was not found.");
     }
-
-    private static MedicalTestDto Map(MedicalTest e) =>
-        new(
-            e.Id,
-            e.NameAr,
-            e.NameEn,
-            e.Price,
-            e.CategoryMedicalId,
-            e.CategoryMedical.NameAr,
-            e.CategoryMedical.NameEn,
-            e.SampleType,
-            MedicalWorkflowJson.ToJsonElement(e.ParameterSchema),
-            e.Status,
-            e.CreatedAt,
-            e.UpdatedAt);
-
-    private static Expression<Func<MedicalTest, bool>>? BuildDefaultExactPredicate(string token) =>
-        ParseIntPredicate(token, value => t => t.Id == value);
-
-    private static Expression<Func<MedicalTest, bool>>? ParseStatusPredicate(string token) =>
-        Enum.TryParse<MedicalTestStatus>(token, true, out var status)
-            ? t => t.Status == status
-            : null;
-
-    private static Expression<Func<MedicalTest, bool>>? ParseIntPredicate(
-        string token,
-        Func<int, Expression<Func<MedicalTest, bool>>> predicateFactory) =>
-        int.TryParse(token, out var value) ? predicateFactory(value) : null;
 }

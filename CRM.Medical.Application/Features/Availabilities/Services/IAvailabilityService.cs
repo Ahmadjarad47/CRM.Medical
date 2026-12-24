@@ -1,3 +1,4 @@
+using CRM.Medical.Application.Features.Availabilities.CQRS;
 using CRM.Medical.Application.Features.Availabilities.DTOs;
 
 namespace CRM.Medical.Application.Features.Availabilities.Services;
@@ -8,22 +9,9 @@ public interface IAvailabilityService
 
     Task<AvailabilityDto> GetByIdAsync(int id, CancellationToken cancellationToken);
 
-    Task<AvailabilityDto> CreateAsync(
-        DayOfWeek dayOfWeek,
-        TimeSpan startTime,
-        TimeSpan endTime,
-        int slotDuration,
-        bool isActive,
-        CancellationToken cancellationToken);
+    Task<AvailabilityDto> CreateAsync(CreateAvailabilityCommand command, CancellationToken cancellationToken);
 
-    Task UpdateAsync(
-        int id,
-        DayOfWeek dayOfWeek,
-        TimeSpan startTime,
-        TimeSpan endTime,
-        int slotDuration,
-        bool isActive,
-        CancellationToken cancellationToken);
+    Task UpdateAsync(UpdateAvailabilityCommand command, CancellationToken cancellationToken);
 
     Task DeleteAsync(int id, CancellationToken cancellationToken);
 }

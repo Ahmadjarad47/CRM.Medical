@@ -3,15 +3,16 @@ using CRM.Medical.API.Contracts.MedicalWorkflow;
 using CRM.Medical.Application.Common.Responses;
 using CRM.Medical.Application.Features.MedicalTests.CQRS;
 using CRM.Medical.Application.Features.MedicalTests.DTOs;
-using MediatR;
-using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace CRM.Medical.API.Controllers;
 
 [ApiController]
 [Route("api/medical-tests")]
+[Authorize]
 public sealed class MedicalTestsController(ISender mediator) : ControllerBase
 {
+    [AllowAnonymous]
     [HttpGet]
     [ProducesResponseType(typeof(PagedResult<MedicalTestDto>), StatusCodes.Status200OK)]
     public Task<PagedResult<MedicalTestDto>> List(
@@ -22,6 +23,7 @@ public sealed class MedicalTestsController(ISender mediator) : ControllerBase
             new ListMedicalTestsQuery(request.Page, request.PageSize, request.Search, categoryMedicalId),
             cancellationToken);
 
+    [AllowAnonymous]
     [HttpGet("{id:int}")]
     [ProducesResponseType(typeof(MedicalTestDto), StatusCodes.Status200OK)]
     public Task<MedicalTestDto> Get(int id, CancellationToken cancellationToken) =>

@@ -3,13 +3,13 @@ using CRM.Medical.API.Contracts.MedicalWorkflow;
 using CRM.Medical.Application.Common.Responses;
 using CRM.Medical.Application.Features.ExternalPatients.CQRS;
 using CRM.Medical.Application.Features.ExternalPatients.DTOs;
-using MediatR;
-using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace CRM.Medical.API.Controllers.Users;
 
 [ApiController]
 [Route("api/external-patients")]
+[Authorize]
 public sealed class ExternalPatientsController(ISender mediator) : ControllerBase
 {
     [HttpGet]

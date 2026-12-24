@@ -10,7 +10,8 @@ using MediatR;
 namespace CRM.Medical.Application.Features.Chat.Commands.CreateDirectConversation;
 
 public sealed class CreateDirectConversationCommandHandler(
-    IChatPersistence chatPersistence,
+    IConversationStore conversations,
+    IMessageStore messages,
     IChatAuthorizationService chatAuthorization,
     IChatUserSummaryLookup summaryLookup,
     IDateTimeProvider dateTimeProvider)
@@ -26,7 +27,7 @@ public sealed class CreateDirectConversationCommandHandler(
             [request.OtherUserId],
             cancellationToken);
 
-        var existing = await chatPersistence.FindActiveDirectConversationBetweenAsync(
+        var existing = await conversations.FindActiveDirectConversationBetweenAsync(
             request.ActorUserId,
             request.OtherUserId,
             cancellationToken);
@@ -68,9 +69,9 @@ public sealed class CreateDirectConversationCommandHandler(
             }
         };
 
-        await chatPersistence.AddConversationAsync(conversation, cancellationToken);
-        await chatPersistence.AddParticipantsAsync(participants, cancellationToken);
-        await chatPersistence.SaveChangesAsync(cancellationToken);
+        await conversations.AddConversationAsync(conversation, cancellationToken);
+        await conversations.AddParticipantsAsync(participants, cancellationToken);
+        await conversations.SaveChangesAsync(cancellationToken);
 
         conversation.Participants = participants.ToList();
         return await MapSummaryAsync(conversation, request.ActorUserId, cancellationToken);
@@ -81,10 +82,10 @@ public sealed class CreateDirectConversationCommandHandler(
         string viewerUserId,
         CancellationToken cancellationToken)
     {
-        var unread = await chatPersistence.CountUnreadForUserAsync(viewerUserId, conversation.Id, cancellationToken);
+        var unread = await messages.CountUnreadForUserAsync(viewerUserId, conversation.Id, cancellationToken);
         MessagePreviewDto? preview = null;
 
-        var lastDict = await chatPersistence.GetLastMessagesByConversationIdsAsync(
+        var lastDict = await messages.GetLastMessagesByConversationIdsAsync(
             [conversation.Id],
             cancellationToken);
 

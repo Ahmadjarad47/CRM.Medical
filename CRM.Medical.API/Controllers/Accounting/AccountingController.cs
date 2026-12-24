@@ -2,13 +2,13 @@ using CRM.Medical.API.Contracts.Accounting;
 using CRM.Medical.Application.Common.Responses;
 using CRM.Medical.Application.Features.Accounting.CQRS;
 using CRM.Medical.Application.Features.Accounting.DTOs;
-using MediatR;
-using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace CRM.Medical.API.Controllers.Accounting;
 
 [ApiController]
 [Route("api/accounting")]
+[Authorize]
 public sealed class AccountingController(ISender mediator) : ControllerBase
 {
     [HttpGet("settings")]

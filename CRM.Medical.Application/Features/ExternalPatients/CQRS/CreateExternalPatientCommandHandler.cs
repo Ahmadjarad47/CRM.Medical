@@ -10,11 +10,5 @@ public sealed class CreateExternalPatientCommandHandler(IExternalPatientService 
     public Task<ExternalPatientDto> Handle(
         CreateExternalPatientCommand request,
         CancellationToken cancellationToken) =>
-        externalPatients.CreateAsync(
-            request.FullName,
-            request.Age,
-            request.Gender,
-            request.PhoneNumber,
-            request.ExternalId,
-            cancellationToken);
+        externalPatients.CreateAsync(request, cancellationToken);
 }

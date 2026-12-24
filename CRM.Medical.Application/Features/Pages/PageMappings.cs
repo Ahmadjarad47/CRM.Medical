@@ -3,6 +3,7 @@ using CRM.Medical.Domain.Entities;
 
 namespace CRM.Medical.Application.Features.Pages;
 
+/// <summary>Maps pages for the admin screens.</summary>
 internal static class PageMappings
 {
     public static PageDto ToDto(this Page page)
@@ -86,7 +87,7 @@ internal static class PageMappings
 
     public static PageListItemDto ToListItemDto(this Page page)
     {
-        var displayTranslation = PickBestTranslation(page.Translations, "en-US");
+        var displayTranslation = PageLocalizationPicker.PickBestTranslation(page.Translations, "en-US");
         return new PageListItemDto(
             page.Id,
             page.TemplateKey,
@@ -100,91 +101,5 @@ internal static class PageMappings
             page.UpdatedAt,
             displayTranslation?.Title,
             displayTranslation?.Slug);
-    }
-
-    public static WebsitePageDto ToWebsiteDto(this Page page, string language)
-    {
-        var translation = PickBestTranslation(page.Translations, language)
-            ?? throw new InvalidOperationException("Page must contain at least one translation.");
-
-        var blocks = page.ContentBlocks
-            .Where(b => b.IsActive)
-            .OrderBy(b => b.Order)
-            .ThenBy(b => b.Id)
-            .Select(b =>
-            {
-                var localization = PickBestLocalization(b.Localizations, language);
-                return new WebsiteContentBlockDto(
-                    b.Id,
-                    b.BlockType,
-                    b.Order,
-                    b.CustomCssClass,
-                    b.CustomStyles?.RootElement.Clone(),
-                    b.Animation,
-                    localization?.Heading,
-                    localization?.Subheading,
-                    localization?.Description,
-                    localization?.ContentData?.RootElement.Clone(),
-                    localization?.MediaUrl,
-                    localization?.MediaAltText,
-                    localization?.ButtonText,
-                    localization?.ButtonLink,
-                    localization?.ButtonStyle);
-            })
-            .ToList();
-
-        return new WebsitePageDto(
-            page.Id,
-            page.TemplateKey,
-            page.ParentId,
-            page.Order,
-            translation.Language,
-            translation.Title,
-            translation.Slug,
-            translation.MetaTitle,
-            translation.MetaDescription,
-            translation.MetaKeywords,
-            translation.OpenGraphImageUrl,
-            translation.CanonicalUrl,
-            translation.BreadcrumbTitle,
-            blocks);
-    }
-
-    public static WebsiteNavigationPageDto ToWebsiteNavigationDto(this Page page, string language)
-    {
-        var translation = PickBestTranslation(page.Translations, language)
-            ?? throw new InvalidOperationException("Page must contain at least one translation.");
-
-        return new WebsiteNavigationPageDto(
-            page.Id,
-            page.TemplateKey,
-            page.ParentId,
-            page.Order,
-            translation.Language,
-            translation.Title,
-            translation.Slug,
-            translation.BreadcrumbTitle);
-    }
-
-    private static PageTranslation? PickBestTranslation(IEnumerable<PageTranslation> translations, string language)
-    {
-        var list = translations.ToList();
-        if (list.Count == 0)
-            return null;
-
-        return list.FirstOrDefault(t => string.Equals(t.Language, language, StringComparison.OrdinalIgnoreCase))
-               ?? list.FirstOrDefault(t => string.Equals(t.Language, "en-US", StringComparison.OrdinalIgnoreCase))
-               ?? list[0];
-    }
-
-    private static BlockLocalization? PickBestLocalization(IEnumerable<BlockLocalization> localizations, string language)
-    {
-        var list = localizations.ToList();
-        if (list.Count == 0)
-            return null;
-
-        return list.FirstOrDefault(t => string.Equals(t.Language, language, StringComparison.OrdinalIgnoreCase))
-               ?? list.FirstOrDefault(t => string.Equals(t.Language, "en-US", StringComparison.OrdinalIgnoreCase))
-               ?? list[0];
     }
 }

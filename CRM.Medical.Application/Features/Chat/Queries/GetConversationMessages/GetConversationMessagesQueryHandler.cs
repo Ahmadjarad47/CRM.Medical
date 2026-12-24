@@ -7,7 +7,7 @@ using MediatR;
 namespace CRM.Medical.Application.Features.Chat.Queries.GetConversationMessages;
 
 public sealed class GetConversationMessagesQueryHandler(
-    IChatPersistence chatPersistence,
+    IMessageStore messageStore,
     IChatAuthorizationService chatAuthorization,
     IChatUserSummaryLookup summaryLookup)
     : IRequestHandler<GetConversationMessagesQuery, IReadOnlyList<MessageDto>>
@@ -17,7 +17,7 @@ public sealed class GetConversationMessagesQueryHandler(
         await chatAuthorization.EnsureActiveParticipantAsync(request.UserId, request.ConversationId, cancellationToken);
 
         var take = Math.Clamp(request.Take, 1, 200);
-        var messages = await chatPersistence.ListMessagesAsync(request.ConversationId, request.BeforeUtc, take, cancellationToken);
+        var messages = await messageStore.ListMessagesAsync(request.ConversationId, request.BeforeUtc, take, cancellationToken);
 
         var chronological = messages.OrderBy(m => m.CreatedAt).ToList();
 

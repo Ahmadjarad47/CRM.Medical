@@ -2,15 +2,16 @@ using CRM.Medical.API.Contracts.ServiceRequests;
 using CRM.Medical.Application.Common.Responses;
 using CRM.Medical.Application.Features.ServiceRequests.CQRS;
 using CRM.Medical.Application.Features.ServiceRequests.DTOs;
-using MediatR;
-using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace CRM.Medical.API.Controllers.ServiceRequests;
 
 [ApiController]
 [Route("api/vacant-jobs")]
+[Authorize]
 public sealed class VacantJobsController(ISender mediator) : ControllerBase
 {
+    [AllowAnonymous]
     [HttpGet]
     [ProducesResponseType(typeof(PagedResult<VacantJobDto>), StatusCodes.Status200OK)]
     public Task<PagedResult<VacantJobDto>> List(
@@ -20,6 +21,7 @@ public sealed class VacantJobsController(ISender mediator) : ControllerBase
         CancellationToken ct = default) =>
         mediator.Send(new ListVacantJobsQuery(page, pageSize, includeInactive), ct);
 
+    [AllowAnonymous]
     [HttpGet("{id:int}")]
     [ProducesResponseType(typeof(VacantJobDto), StatusCodes.Status200OK)]
     public Task<VacantJobDto> GetById(

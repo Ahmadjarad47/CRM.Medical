@@ -9,7 +9,7 @@ using MediatR;
 namespace CRM.Medical.Application.Features.Chat.Commands.MarkMessageAsRead;
 
 public sealed class MarkMessageAsReadCommandHandler(
-    IChatPersistence chatPersistence,
+    IMessageStore messages,
     IChatAuthorizationService chatAuthorization,
     IChatRealtimeNotifier realtimeNotifier,
     IChatUserSummaryLookup summaryLookup,
@@ -18,7 +18,7 @@ public sealed class MarkMessageAsReadCommandHandler(
 {
     public async Task<Unit> Handle(MarkMessageAsReadCommand request, CancellationToken cancellationToken)
     {
-        var message = await chatPersistence.GetTrackedMessageAsync(request.MessageId, cancellationToken)
+        var message = await messages.GetTrackedMessageAsync(request.MessageId, cancellationToken)
             ?? throw new ApplicationNotFoundException("Message was not found.");
 
         await chatAuthorization.EnsureActiveParticipantAsync(request.ReaderUserId, message.ConversationId, cancellationToken);
@@ -26,7 +26,7 @@ public sealed class MarkMessageAsReadCommandHandler(
         if (string.Equals(message.SenderId, request.ReaderUserId, StringComparison.Ordinal))
             return Unit.Value;
 
-        if (await chatPersistence.HasUserReadMessageAsync(message.Id, request.ReaderUserId, cancellationToken))
+        if (await messages.HasUserReadMessageAsync(message.Id, request.ReaderUserId, cancellationToken))
             return Unit.Value;
 
         var now = dateTimeProvider.UtcNow;
@@ -39,12 +39,12 @@ public sealed class MarkMessageAsReadCommandHandler(
             CreatedAt = now
         };
 
-        await chatPersistence.AddMessageReadAsync(read, cancellationToken);
+        await messages.AddMessageReadAsync(read, cancellationToken);
 
         message.IsRead = true;
         message.UpdatedAt = now;
 
-        await chatPersistence.SaveChangesAsync(cancellationToken);
+        await messages.SaveChangesAsync(cancellationToken);
 
         var summaries = await summaryLookup.GetSummariesAsync([request.ReaderUserId], cancellationToken);
         var reader = summaries[request.ReaderUserId];

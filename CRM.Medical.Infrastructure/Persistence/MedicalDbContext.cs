@@ -17,8 +17,6 @@ public sealed class MedicalDbContext(
     ICurrentUserAccessor currentUser)
     : IdentityDbContext<User, IdentityRole, string>(options)
 {
-    private readonly IDateTimeProvider _dateTimeProvider = dateTimeProvider;
-    private readonly ICurrentUserAccessor _currentUser = currentUser;
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     public DbSet<Complaint> Complaints => Set<Complaint>();
@@ -112,7 +110,7 @@ public sealed class MedicalDbContext(
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
-        ApplyAuditing();
+        EntityAuditStamper.Apply(ChangeTracker, dateTimeProvider.UtcNow, currentUser.UserId);
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
@@ -120,43 +118,7 @@ public sealed class MedicalDbContext(
         bool acceptAllChangesOnSuccess,
         CancellationToken cancellationToken = default)
     {
-        ApplyAuditing();
+        EntityAuditStamper.Apply(ChangeTracker, dateTimeProvider.UtcNow, currentUser.UserId);
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
-    }
-
-    private void ApplyAuditing()
-    {
-        var utc = _dateTimeProvider.UtcNow;
-        var currentUserId = _currentUser.UserId;
-
-        foreach (var entry in ChangeTracker.Entries<User>())
-        {
-            switch (entry.State)
-            {
-                case EntityState.Added:
-                    if (entry.Entity.CreatedAt == default)
-                        entry.Entity.CreatedAt = utc;
-                    break;
-                case EntityState.Modified:
-                    entry.Entity.UpdatedAt = utc;
-                    break;
-            }
-        }
-
-        foreach (var entry in ChangeTracker.Entries<BaseEntity>())
-        {
-            switch (entry.State)
-            {
-                case EntityState.Added:
-                    if (entry.Entity.CreatedAt == default)
-                        entry.Entity.CreatedAt = utc;
-                    if (string.IsNullOrWhiteSpace(entry.Entity.CreatedByUserId) && !string.IsNullOrWhiteSpace(currentUserId))
-                        entry.Entity.CreatedByUserId = currentUserId;
-                    break;
-                case EntityState.Modified:
-                    entry.Entity.UpdatedAt = utc;
-                    break;
-            }
-        }
     }
 }

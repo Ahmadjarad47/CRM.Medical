@@ -4,32 +4,11 @@ using MediatR;
 
 namespace CRM.Medical.Application.Features.Store.Commands.SaveStoreBanner;
 
-public sealed class SaveStoreBannerCommandHandler(IStoreAdminService service)
+public sealed class SaveStoreBannerCommandHandler(IStoreBannerService service)
     : IRequestHandler<SaveStoreBannerCommand, StoreBannerDto>
 {
     public Task<StoreBannerDto> Handle(SaveStoreBannerCommand request, CancellationToken cancellationToken) =>
-        request.Id is null
-            ? service.CreateBannerAsync(
-                request.Title,
-                request.ImageUrl,
-                request.LinkUrl,
-                request.Location,
-                request.CategoryId,
-                request.DisplayOrder,
-                request.IsActive,
-                request.StartsAt,
-                request.EndsAt,
-                cancellationToken)
-            : service.UpdateBannerAsync(
-                request.Id.Value,
-                request.Title,
-                request.ImageUrl,
-                request.LinkUrl,
-                request.Location,
-                request.CategoryId,
-                request.DisplayOrder,
-                request.IsActive,
-                request.StartsAt,
-                request.EndsAt,
-                cancellationToken);
+        request.Id is { } id
+            ? service.UpdateAsync(id, request, cancellationToken)
+            : service.CreateAsync(request, cancellationToken);
 }

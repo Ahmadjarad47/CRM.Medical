@@ -4,13 +4,12 @@ using CRM.Medical.Application.Common.Responses;
 using CRM.Medical.Application.Features.Insurance.CQRS;
 using CRM.Medical.Application.Features.Insurance.DTOs;
 using CRM.Medical.Domain.Enums;
-using MediatR;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
 
 namespace CRM.Medical.API.Controllers.Insurance;
 
 [ApiController]
+[Authorize]
 [Route("api/insurance-approval-requests")]
 public sealed class InsuranceApprovalRequestsController(ISender mediator) : ControllerBase
 {

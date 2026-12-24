@@ -13,6 +13,7 @@ namespace CRM.Medical.API.Controllers.User;
 [Route("api/notifications")]
 public sealed class NotificationsController(
     INotificationService notificationService,
+    IDeviceTokenService deviceTokens,
     ICurrentUserAccessor currentUser) : ControllerBase
 {
     [HttpGet]
@@ -37,7 +38,7 @@ public sealed class NotificationsController(
         [FromBody] RegisterDeviceTokenRequest request,
         CancellationToken cancellationToken)
     {
-        await notificationService.SaveDeviceTokenAsync(
+        await deviceTokens.SaveDeviceTokenAsync(
             currentUser.UserId ?? throw new InvalidOperationException("Current user id was not found."),
             new NotificationDeviceTokenUpsertRequest(request.FcmToken, request.DeviceType),
             cancellationToken);
@@ -50,7 +51,7 @@ public sealed class NotificationsController(
         [FromBody] RemoveDeviceTokenRequest request,
         CancellationToken cancellationToken)
     {
-        await notificationService.RemoveDeviceTokenAsync(
+        await deviceTokens.RemoveDeviceTokenAsync(
             currentUser.UserId ?? throw new InvalidOperationException("Current user id was not found."),
             request.FcmToken,
             cancellationToken);

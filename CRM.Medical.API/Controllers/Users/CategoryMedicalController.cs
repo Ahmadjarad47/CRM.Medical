@@ -3,15 +3,16 @@ using CRM.Medical.API.Contracts.MedicalWorkflow;
 using CRM.Medical.Application.Common.Responses;
 using CRM.Medical.Application.Features.CategoryMedical.CQRS;
 using CRM.Medical.Application.Features.CategoryMedical.DTOs;
-using MediatR;
-using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace CRM.Medical.API.Controllers;
 
 [ApiController]
 [Route("api/category-medical")]
+[Authorize]
 public sealed class CategoryMedicalController(ISender mediator) : ControllerBase
 {
+    [AllowAnonymous]
     [HttpGet]
     [ProducesResponseType(typeof(PagedResult<CategoryMedicalDto>), StatusCodes.Status200OK)]
     public Task<PagedResult<CategoryMedicalDto>> List(
@@ -22,6 +23,7 @@ public sealed class CategoryMedicalController(ISender mediator) : ControllerBase
             new ListCategoryMedicalQuery(request.Page, request.PageSize, request.Search, activeOnly),
             cancellationToken);
 
+    [AllowAnonymous]
     [HttpGet("all")]
     [ProducesResponseType(typeof(IReadOnlyList<CategoryMedicalDto>), StatusCodes.Status200OK)]
     public Task<IReadOnlyList<CategoryMedicalDto>> ListAll(
@@ -29,6 +31,7 @@ public sealed class CategoryMedicalController(ISender mediator) : ControllerBase
         CancellationToken cancellationToken = default) =>
         mediator.Send(new ListAllCategoryMedicalQuery(activeOnly), cancellationToken);
 
+    [AllowAnonymous]
     [HttpGet("{id:int}")]
     [ProducesResponseType(typeof(CategoryMedicalDto), StatusCodes.Status200OK)]
     public Task<CategoryMedicalDto> Get(int id, CancellationToken cancellationToken) =>

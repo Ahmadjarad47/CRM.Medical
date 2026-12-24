@@ -5,7 +5,6 @@ using CRM.Medical.Application.Common.Time;
 using FluentValidation;
 using Mapster;
 using MapsterMapper;
-using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -19,17 +18,6 @@ public static class DependencyInjection
             .Concat(additionalMappingAssemblies)
             .Distinct()
             .ToArray();
-        services.AddCors(options =>
-        {
-            options.AddPolicy("DevCors", policy =>
-            {
-                policy
-                    .WithOrigins("http://localhost:5173")
-                    .AllowAnyHeader()
-                    .AllowAnyMethod()
-                    .AllowCredentials();
-            });
-        });
         var typeAdapterConfig = TypeAdapterConfig.GlobalSettings;
         typeAdapterConfig.Scan(mappingAssemblies);
         services.AddSingleton(typeAdapterConfig);

@@ -4,12 +4,12 @@ using CRM.Medical.Application.Features.Templates.Commands.CreateTemplate;
 using CRM.Medical.Application.Features.Templates.DTOs;
 using CRM.Medical.Application.Features.Templates.Queries.GetMyTemplateById;
 using CRM.Medical.Application.Features.Templates.Queries.ListMyTemplates;
-using MediatR;
-using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace CRM.Medical.API.Controllers.User;
 
 [Route("api/users/me/templates")]
+[Authorize]
 public sealed class MeTemplatesController(ISender mediator) : UserBaseController
 {
     [HttpGet]

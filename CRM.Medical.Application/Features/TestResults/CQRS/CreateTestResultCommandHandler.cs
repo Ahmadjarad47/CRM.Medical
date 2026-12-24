@@ -10,11 +10,5 @@ public sealed class CreateTestResultCommandHandler(ITestResultService testResult
     public Task<TestResultDto> Handle(
         CreateTestResultCommand request,
         CancellationToken cancellationToken) =>
-        testResults.CreateAsync(
-            request.TestRequestId,
-            request.ResultDate,
-            request.ResultData,
-            request.PdfUrl,
-            request.Status,
-            cancellationToken);
+        testResults.CreateAsync(request, cancellationToken);
 }

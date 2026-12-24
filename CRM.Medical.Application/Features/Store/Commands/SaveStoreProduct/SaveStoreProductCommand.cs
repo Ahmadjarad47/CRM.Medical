@@ -1,5 +1,6 @@
 using CRM.Medical.Application.Features.Store.DTOs;
 using MediatR;
+using Microsoft.AspNetCore.Http;
 
 namespace CRM.Medical.Application.Features.Store.Commands.SaveStoreProduct;
 
@@ -9,7 +10,7 @@ public sealed record SaveStoreProductCommand(
     string NameAr,
     string NameEn,
     string? Description,
-    string ImageUrl,
+    IFormFile? Image,
     string SaleUnit,
     decimal Price,
     decimal? DiscountPrice,

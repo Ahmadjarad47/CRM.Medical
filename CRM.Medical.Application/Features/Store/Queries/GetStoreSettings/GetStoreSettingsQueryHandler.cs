@@ -4,9 +4,9 @@ using MediatR;
 
 namespace CRM.Medical.Application.Features.Store.Queries.GetStoreSettings;
 
-public sealed class GetStoreSettingsQueryHandler(IStoreAdminService service)
+public sealed class GetStoreSettingsQueryHandler(IStoreSettingsService service)
     : IRequestHandler<GetStoreSettingsQuery, StoreSettingDto>
 {
     public Task<StoreSettingDto> Handle(GetStoreSettingsQuery request, CancellationToken cancellationToken) =>
-        service.GetSettingsAsync(cancellationToken);
+        service.GetAsync(cancellationToken);
 }

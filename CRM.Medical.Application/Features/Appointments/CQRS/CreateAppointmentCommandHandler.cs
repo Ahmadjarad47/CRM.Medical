@@ -10,17 +10,5 @@ public sealed class CreateAppointmentCommandHandler(IAppointmentService appointm
     public Task<AppointmentDto> Handle(
         CreateAppointmentCommand request,
         CancellationToken cancellationToken) =>
-        appointments.CreateAsync(
-            request.AvailabilityId,
-            request.TestRequestId,
-            request.StartTime,
-            request.EndTime,
-            request.PatientLocationType,
-            request.Age,
-            request.Gender,
-            request.PatientLatitude,
-            request.PatientLongitude,
-            request.Notes,
-            request.Attachment,
-            cancellationToken);
+        appointments.CreateAsync(request, cancellationToken);
 }

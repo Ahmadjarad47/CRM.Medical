@@ -1,17 +1,17 @@
+using System.Text.Json;
 using CRM.Medical.API.Contracts.MedicalWorkflow;
-using CRM.Medical.Application.Common.Storage;
 using CRM.Medical.Application.Common.Responses;
+using CRM.Medical.Application.Common.Storage;
 using CRM.Medical.Application.Exceptions;
 using CRM.Medical.Application.Features.TestResults.CQRS;
 using CRM.Medical.Application.Features.TestResults.DTOs;
-using MediatR;
-using Microsoft.AspNetCore.Mvc;
-using System.Text.Json;
+using Microsoft.AspNetCore.Authorization;
 
 namespace CRM.Medical.API.Controllers;
 
 [ApiController]
 [Route("api/test-results")]
+[Authorize]
 public sealed class TestResultsController(ISender mediator) : ControllerBase
 {
     [HttpGet]

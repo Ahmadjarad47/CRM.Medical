@@ -6,7 +6,7 @@ using MediatR;
 namespace CRM.Medical.Application.Features.Chat.Queries.GetConversationParticipants;
 
 public sealed class GetConversationParticipantsQueryHandler(
-    IChatPersistence chatPersistence,
+    IConversationStore conversations,
     IChatAuthorizationService chatAuthorization,
     IChatUserSummaryLookup summaryLookup)
     : IRequestHandler<GetConversationParticipantsQuery, IReadOnlyList<ConversationParticipantDto>>
@@ -17,7 +17,7 @@ public sealed class GetConversationParticipantsQueryHandler(
     {
         await chatAuthorization.EnsureActiveParticipantAsync(request.UserId, request.ConversationId, cancellationToken);
 
-        var rows = await chatPersistence.GetActiveParticipantsAsync(request.ConversationId, cancellationToken);
+        var rows = await conversations.GetActiveParticipantsAsync(request.ConversationId, cancellationToken);
         var ids = rows.Select(r => r.UserId).Distinct().ToList();
         var summaries = await summaryLookup.GetSummariesAsync(ids, cancellationToken);
 
